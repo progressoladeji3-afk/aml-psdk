@@ -11,7 +11,7 @@
 #undef Details
 
 // GTA San Andreas Android v2.00 (32-bit), AML 1.3.0+.
-MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.4, Progress)
+MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.5, Progress)
 NEEDGAME(com.rockstargames.gtasa)
 
 BEGIN_DEPLIST()

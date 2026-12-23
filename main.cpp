@@ -15,6 +15,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include <vector>
 #include <unistd.h>
 
 #undef Details
@@ -245,6 +246,66 @@ namespace SecretServiceUI
 
     }
 
+    // Remove only grey pixels connected to the image border. This keeps
+    // similarly coloured details inside the custom emblem intact.
+    static bool IsGreyBackgroundPixel(const CRGBA& px)
+    {
+        const int hi = (px.r > px.g ? (px.r > px.b ? px.r : px.b) : (px.g > px.b ? px.g : px.b));
+        const int lo = (px.r < px.g ? (px.r < px.b ? px.r : px.b) : (px.g < px.b ? px.g : px.b));
+        const int luminance = (px.r * 30 + px.g * 59 + px.b * 11) / 100;
+        return (hi - lo) <= 48 && luminance >= 65 && luminance <= 248;
+    }
+
+    static void RemoveConnectedGreyBackground(RwImage* image)
+    {
+        if(!image || image->depth != 32 || !image->cpPixels ||
+           image->width <= 0 || image->height <= 0 ||
+           image->stride < image->width * 4)
+            return;
+
+        const int width = image->width;
+        const int height = image->height;
+        const size_t total = (size_t)width * (size_t)height;
+        std::vector<unsigned char> visited(total, 0);
+        std::vector<size_t> queue;
+        queue.reserve(total / 3);
+
+        const auto enqueue = [&](int x, int y)
+        {
+            if(x < 0 || y < 0 || x >= width || y >= height) return;
+            const size_t index = (size_t)y * width + x;
+            if(visited[index]) return;
+            CRGBA* row = reinterpret_cast<CRGBA*>(image->cpPixels + (size_t)y * image->stride);
+            if(!IsGreyBackgroundPixel(row[x])) return;
+            visited[index] = 1;
+            queue.push_back(index);
+        };
+
+        for(int x = 0; x < width; ++x)
+        {
+            enqueue(x, 0);
+            enqueue(x, height - 1);
+        }
+        for(int y = 1; y < height - 1; ++y)
+        {
+            enqueue(0, y);
+            enqueue(width - 1, y);
+        }
+
+        for(size_t head = 0; head < queue.size(); ++head)
+        {
+            const size_t index = queue[head];
+            const int x = (int)(index % width);
+            const int y = (int)(index / width);
+            CRGBA* row = reinterpret_cast<CRGBA*>(image->cpPixels + (size_t)y * image->stride);
+            row[x].a = 0;
+            enqueue(x - 1, y);
+            enqueue(x + 1, y);
+            enqueue(x, y - 1);
+            enqueue(x, y + 1);
+        }
+    }
+
     static void LoadOfficialLogoTexture()
     {
         if(g_logoLoaded || g_logoPath[0] == 0 || access(g_logoPath, F_OK) != 0)
@@ -257,6 +318,10 @@ namespace SecretServiceUI
             return;
         }
 
+        // Preserve the original repository PNG; transparency is applied only
+        // to this in-memory image before creating the RenderWare texture.
+        RemoveConnectedGreyBackground(image);
+
         int width = 0, height = 0, depth = 0, format = 0;
         RwImageFindRasterFormat(image, rwRASTERTYPETEXTURE, &width, &height, &depth, &format);
         RwRaster* raster = RwRasterCreate(width, height, depth, format);
@@ -268,7 +333,7 @@ namespace SecretServiceUI
             {
                 g_secretServiceLogo.m_pTexture = texture;
                 g_logoLoaded = true;
-                logger->Info("Official 2025 Secret Service star emblem loaded.");
+                logger->Info("Custom Secret Service emblem loaded with grey border background removed.");
             }
         }
         RwImageDestroy(image);

@@ -211,7 +211,7 @@ namespace SecretServiceUI
         g_statusNotice = SaveCareer() ? "APPOINTMENT ACCEPTED - CAREER SAVED" : "CAREER CREATED - SAVE FAILED";
     }
 
-    static void LoadOfficialLogo()
+    static void PrepareOfficialLogoFile()
     {
         if(g_logoAttempted || !BuildStoragePaths()) return;
         g_logoAttempted = true;
@@ -220,15 +220,22 @@ namespace SecretServiceUI
         {
             if(aml == NULL || !aml->DownloadFile(LOGO_URL, g_logoPath))
             {
-                logger->Warn("Official Secret Service emblem download failed; will retry next game launch.");
+                logger->Print(LogP_Warn, "Official Secret Service emblem download failed; will retry next game launch.");
                 return;
             }
         }
 
+    }
+
+    static void LoadOfficialLogoTexture()
+    {
+        if(g_logoLoaded || g_logoPath[0] == 0 || access(g_logoPath, F_OK) != 0)
+            return;
+
         RwImage* image = RtPNGImageRead(g_logoPath);
         if(!image)
         {
-            logger->Warn("Official Secret Service emblem PNG could not be decoded.");
+            logger->Print(LogP_Warn, "Official Secret Service emblem PNG could not be decoded.");
             return;
         }
 
@@ -249,6 +256,8 @@ namespace SecretServiceUI
         RwImageDestroy(image);
     }
 
+    static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color);
+
     static void DrawOfficialLogo(float x, float y, float width, float height)
     {
         if(g_logoLoaded && g_secretServiceLogo.m_pTexture)
@@ -262,8 +271,6 @@ namespace SecretServiceUI
             DrawText(x + 2.0f, y + height * 0.35f, "USSS", 0.58f, gold);
         }
     }
-
-    static bool g_panelOpen = false;
 
     // HUD reference canvas: 640 x 448.
     constexpr float BUTTON_LEFT = 14.0f;
@@ -288,6 +295,8 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerHome)
         {
+            if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
+                return TouchTarget::CloseButton;
             if(x >= 92.0f && x <= 316.0f && y >= 285.0f && y <= 332.0f)
                 return TouchTarget::ContinueCareer;
             if(x >= 92.0f && x <= 316.0f && y >= 341.0f && y <= 388.0f)
@@ -345,7 +354,8 @@ namespace SecretServiceUI
             g_statusNotice = SaveCareer() ? "CAREER PROGRESS SAVED" : "SAVE FAILED - ORIGINAL DATA PRESERVED";
             g_selectedEntry = (g_screen == Screen::CareerMenu) ? 5 : -1;
         }
-        else if(target == TouchTarget::CloseButton && g_screen == Screen::CareerMenu)
+        else if(target == TouchTarget::CloseButton &&
+                (g_screen == Screen::CareerMenu || g_screen == Screen::CareerHome))
         {
             g_screen = Screen::FloatingButton;
             g_selectedEntry = -1;
@@ -391,34 +401,6 @@ namespace SecretServiceUI
         CFont::SetEdge(1);
         CFont::SetDropShadowPosition(2);
         CFont::PrintString(ScreenUtils::ScaleX(x), ScreenUtils::ScaleY(y), value);
-    }
-
-    // A compact gold eagle-and-shield insignia drawn from native HUD
-    // primitives. This avoids external texture loading and its extra risks.
-    static void DrawSecretServiceInsignia(float x, float y)
-    {
-        const CRGBA gold(225, 190, 105, 255);
-        const CRGBA bright(245, 218, 150, 255);
-        const CRGBA navy(5, 22, 44, 255);
-
-        // Spread wings: stepped feather rows on both sides.
-        DrawRect(x + 1,  y + 5,  x + 14, y + 8,  gold);
-        DrawRect(x + 3,  y + 9,  x + 15, y + 12, bright);
-        DrawRect(x + 6,  y + 13, x + 15, y + 16, gold);
-        DrawRect(x + 18, y + 5,  x + 31, y + 8,  gold);
-        DrawRect(x + 17, y + 9,  x + 29, y + 12, bright);
-        DrawRect(x + 17, y + 13, x + 26, y + 16, gold);
-
-        // Eagle head and body.
-        DrawRect(x + 14, y + 2, x + 18, y + 7, bright);
-        DrawRect(x + 13, y + 7, x + 19, y + 17, gold);
-        DrawRect(x + 15, y + 4, x + 21, y + 6, bright);
-
-        // Shield outline and inset.
-        DrawRect(x + 10, y + 17, x + 22, y + 27, gold);
-        DrawRect(x + 12, y + 18, x + 20, y + 25, navy);
-        DrawRect(x + 15, y + 18, x + 17, y + 24, bright);
-        DrawRect(x + 13, y + 25, x + 19, y + 28, gold);
     }
 
     static void DrawButton()
@@ -545,6 +527,9 @@ namespace SecretServiceUI
         DrawOfficialLogo(81, 59, 40, 40);
         DrawText(130, 58, "SECRET SERVICE", 0.78f, white);
         DrawText(130, 82, "CAREER RECORD", 0.66f, gold);
+        DrawRect(301, 48, 329, 110, gold);
+        DrawRect(304, 51, 326, 107, navy);
+        DrawText(310, 67, "X", 0.82f, white);
         DrawText(92, 139, "WELCOME BACK, AGENT", 0.72f, gold);
         DrawText(92, 174, RankName(g_career.rank), 0.59f, white);
 
@@ -568,6 +553,9 @@ namespace SecretServiceUI
 
     static void OnDrawing()
     {
+        // RenderWare is ready by the drawing callback; create the logo texture here.
+        LoadOfficialLogoTexture();
+
         // Each screen is mutually exclusive; the launcher returns after close.
         switch(g_screen)
         {
@@ -634,7 +622,7 @@ extern "C" __attribute__((visibility("default"))) void OnModLoad()
     logger->Info("Secret Service Tactical UI loaded.");
 
     SecretServiceUI::LoadCareer();
-    SecretServiceUI::LoadOfficialLogo();
+    SecretServiceUI::PrepareOfficialLogoFile();
 
     Events::drawingEvent += SecretServiceUI::OnDrawing;
     Events::touchScreenEvent += SecretServiceUI::OnTouch;

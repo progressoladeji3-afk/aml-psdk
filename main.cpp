@@ -51,12 +51,14 @@ namespace SecretServiceUI
     static CareerSaveData g_career = {};
     static bool g_hasSave = false;
     static bool g_corruptSave = false;
+    static bool g_recoveredFromBackup = false;
     static bool g_logoAttempted = false;
     static bool g_logoLoaded = false;
     static CSprite2d g_secretServiceLogo;
     static char g_savePath[512] = {};
     static char g_backupPath[512] = {};
     static char g_tempPath[512] = {};
+    static char g_badPath[512] = {};
     static char g_logoPath[512] = {};
     static const uint32_t CAREER_MAGIC = 0x53535643; // "SSVC"
     static const uint32_t CAREER_VERSION = 1;
@@ -113,6 +115,7 @@ namespace SecretServiceUI
         snprintf(g_savePath, sizeof(g_savePath), "%s%sSecretServiceCareer.dat", root, separator);
         snprintf(g_backupPath, sizeof(g_backupPath), "%s%sSecretServiceCareer.bak", root, separator);
         snprintf(g_tempPath, sizeof(g_tempPath), "%s%sSecretServiceCareer.tmp", root, separator);
+        snprintf(g_badPath, sizeof(g_badPath), "%s%sSecretServiceCareer.bad", root, separator);
         snprintf(g_logoPath, sizeof(g_logoPath), "%s%sUSSS_Star_2025.png", root, separator);
         return true;
     }
@@ -133,6 +136,7 @@ namespace SecretServiceUI
         {
             g_career = loaded;
             g_hasSave = true;
+            g_recoveredFromBackup = true;
             g_statusNotice = "BACKUP CAREER SAVE RESTORED";
             return true;
         }
@@ -174,19 +178,32 @@ namespace SecretServiceUI
         const bool hasPrimary = (access(g_savePath, F_OK) == 0);
         if(hasPrimary)
         {
-            // Preserve the last known primary before replacing it.
-            remove(g_backupPath);
-            if(rename(g_savePath, g_backupPath) != 0)
+            // When recovering, never replace the only known-good backup with
+            // the damaged primary file.
+            if(g_recoveredFromBackup)
             {
-                remove(g_tempPath);
-                return false;
+                remove(g_badPath);
+                if(rename(g_savePath, g_badPath) != 0)
+                {
+                    remove(g_tempPath);
+                    return false;
+                }
+            }
+            else
+            {
+                remove(g_backupPath);
+                if(rename(g_savePath, g_backupPath) != 0)
+                {
+                    remove(g_tempPath);
+                    return false;
+                }
             }
         }
 
         if(rename(g_tempPath, g_savePath) != 0)
         {
             if(hasPrimary)
-                rename(g_backupPath, g_savePath);
+                rename(g_recoveredFromBackup ? g_badPath : g_backupPath, g_savePath);
             remove(g_tempPath);
             return false;
         }
@@ -194,6 +211,7 @@ namespace SecretServiceUI
         g_career = next;
         g_hasSave = true;
         g_corruptSave = false;
+        g_recoveredFromBackup = false;
         return true;
     }
 
@@ -297,6 +315,7 @@ namespace SecretServiceUI
         {
             if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
                 return TouchTarget::CloseButton;
+            if(g_corruptSave) return TouchTarget::None;
             if(x >= 92.0f && x <= 316.0f && y >= 285.0f && y <= 332.0f)
                 return TouchTarget::ContinueCareer;
             if(x >= 92.0f && x <= 316.0f && y >= 341.0f && y <= 388.0f)
@@ -329,7 +348,6 @@ namespace SecretServiceUI
     {
         if(target == TouchTarget::FloatingButton && g_screen == Screen::FloatingButton)
         {
-            g_statusNotice = NULL;
             g_screen = g_corruptSave ? Screen::CareerHome :
                        (g_career.accepted ? Screen::CareerHome : Screen::Recruitment);
         }
@@ -530,6 +548,16 @@ namespace SecretServiceUI
         DrawRect(301, 48, 329, 110, gold);
         DrawRect(304, 51, 326, 107, navy);
         DrawText(310, 67, "X", 0.82f, white);
+        if(g_corruptSave)
+        {
+            DrawText(92, 145, "CAREER SAVE RECOVERY REQUIRED", 0.59f, gold);
+            DrawText(92, 180, "Your save files have been preserved.", 0.53f, white);
+            DrawText(92, 205, "Continue and Save are disabled to prevent", 0.47f, muted);
+            DrawText(92, 225, "accidental overwriting of your career data.", 0.47f, muted);
+            DrawText(92, 265, "Close this screen and keep the save files.", 0.47f, gold);
+            return;
+        }
+
         DrawText(92, 139, "WELCOME BACK, AGENT", 0.72f, gold);
         DrawText(92, 174, RankName(g_career.rank), 0.59f, white);
 
@@ -547,8 +575,6 @@ namespace SecretServiceUI
         DrawText(151, 357, "SAVE PROGRESS", 0.66f, white);
         if(g_statusNotice)
             DrawText(92, 395, g_statusNotice, 0.43f, gold);
-        if(g_corruptSave)
-            DrawText(92, 127, "SAVE ERROR - FILES PRESERVED", 0.48f, gold);
     }
 
     static void OnDrawing()

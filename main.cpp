@@ -36,7 +36,7 @@ namespace SecretServiceUI
     {
         CFont::SetFontStyle(FONT_GOTHIC);
         CFont::SetScale(scale, scale);
-        CFont::SetColor(color);
+        CFont::Details().Color = color;
         CFont::SetProportional(1);
         CFont::SetJustify(0);
         CFont::SetBackground(0, 0);

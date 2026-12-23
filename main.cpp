@@ -4,8 +4,7 @@
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/engine/Font.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
-#include <aml-psdk/renderware/RwImage.h>
-#include <aml-psdk/renderware/RwRaster.h>
+#include <aml-psdk/game_sa/engine/TxdStore.h>
 #include <aml-psdk/renderware/RwTexture.h>
 #include <aml-psdk/game_sa/utils/ScreenUtils.h>
 #include <aml-psdk/gta_base/Rect.h>
@@ -15,7 +14,6 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
-#include <vector>
 #include <unistd.h>
 
 #undef Details
@@ -53,7 +51,6 @@ namespace SecretServiceUI
     static bool g_hasSave = false;
     static bool g_corruptSave = false;
     static bool g_recoveredFromBackup = false;
-    static bool g_logoAttempted = false;
     static bool g_logoLoaded = false;
     static unsigned int g_logoRetryFrames = 0;
     static CSprite2d g_secretServiceLogo;
@@ -61,10 +58,8 @@ namespace SecretServiceUI
     static char g_backupPath[512] = {};
     static char g_tempPath[512] = {};
     static char g_badPath[512] = {};
-    static char g_logoPath[512] = {};
     static const uint32_t CAREER_MAGIC = 0x53535643; // "SSVC"
     static const uint32_t CAREER_VERSION = 1;
-    static const char* LOGO_URL = "https://raw.githubusercontent.com/progressoladeji3-afk/aml-psdk/main/assets/USSS_Star.png";
     static const char* g_statusNotice = NULL;
 
     static uint32_t CalculateChecksum(const CareerSaveData& data)
@@ -118,7 +113,6 @@ namespace SecretServiceUI
         snprintf(g_backupPath, sizeof(g_backupPath), "%s%sSecretServiceCareer.bak", root, separator);
         snprintf(g_tempPath, sizeof(g_tempPath), "%s%sSecretServiceCareer.tmp", root, separator);
         snprintf(g_badPath, sizeof(g_badPath), "%s%sSecretServiceCareer.bad", root, separator);
-        snprintf(g_logoPath, sizeof(g_logoPath), "%s%sUSSS_Star_2026_v2.png", root, separator);
         return true;
     }
 
@@ -231,165 +225,40 @@ namespace SecretServiceUI
         g_statusNotice = SaveCareer() ? "APPOINTMENT ACCEPTED - CAREER SAVED" : "CAREER CREATED - SAVE FAILED";
     }
 
-    static bool HasValidPngSignature(const char* path)
+    // Resolve the user's custom emblem from the GTA3.TXD texture dictionary.
+    static bool LoadDepartmentLogoTexture()
     {
-        FILE* file = fopen(path, "rb");
-        if(!file) return false;
-        const unsigned char signature[8] = {137, 80, 78, 71, 13, 10, 26, 10};
-        unsigned char actual[8] = {};
-        const bool valid = fread(actual, 1, sizeof(actual), file) == sizeof(actual) &&
-                           memcmp(actual, signature, sizeof(signature)) == 0;
-        fclose(file);
-        return valid;
-    }
+        if(g_logoLoaded && g_secretServiceLogo.m_pTexture)
+            return true;
 
-    static void PrepareOfficialLogoFile()
-    {
-        if(g_logoAttempted || !BuildStoragePaths()) return;
-        g_logoAttempted = true;
-
-        if(access(g_logoPath, F_OK) == 0)
+        const int txdSlot = CTxdStore::FindTxdSlot("gta3");
+        if(txdSlot < 0)
         {
-            if(HasValidPngSignature(g_logoPath))
-                return;
-            logger->Print(LogP_Warn, "Cached custom emblem is not a valid PNG; removing it.");
-            remove(g_logoPath);
+            logger->Print(LogP_Warn, "GTA3.TXD slot is not available yet; emblem lookup will retry.");
+            return false;
         }
 
-        if(aml == NULL || !aml->DownloadFile(LOGO_URL, g_logoPath))
+        CTxdStore::PushCurrentTxd();
+        CTxdStore::SetCurrentTxd(txdSlot, NULL);
+        RwTexDictionary* dictionary = RwTexDictionaryGetCurrent();
+        RwTexture* texture = dictionary
+            ? RwTexDictionaryFindNamedTexture(dictionary, "ZYL_USSS_LOGO")
+            : NULL;
+
+        if(texture)
         {
-            logger->Print(LogP_Warn, "Custom emblem download did not complete; retrying while the game is running.");
-            g_logoAttempted = false;
-            return;
+            RwTextureAddRef(texture);
+            g_secretServiceLogo.m_pTexture = texture;
+            g_logoLoaded = true;
         }
+        CTxdStore::PopCurrentTxd();
 
-        if(!HasValidPngSignature(g_logoPath))
-        {
-            logger->Print(LogP_Warn, "Custom emblem download returned no valid PNG file; retrying.");
-            remove(g_logoPath);
-            g_logoAttempted = false;
-            return;
-        }
-
-        logger->Info("Custom emblem PNG downloaded to: %s", g_logoPath);
-    }
-
-    // Remove only grey pixels connected to the image border. This keeps
-    // similarly coloured details inside the custom emblem intact.
-    static bool IsGreyBackgroundPixel(const CRGBA& px)
-    {
-        const int hi = (px.r > px.g ? (px.r > px.b ? px.r : px.b) : (px.g > px.b ? px.g : px.b));
-        const int lo = (px.r < px.g ? (px.r < px.b ? px.r : px.b) : (px.g < px.b ? px.g : px.b));
-        const int luminance = (px.r * 30 + px.g * 59 + px.b * 11) / 100;
-        return (hi - lo) <= 48 && luminance >= 65 && luminance <= 248;
-    }
-
-    static void RemoveConnectedGreyBackground(RwImage* image)
-    {
-        if(!image || image->depth != 32 || !image->cpPixels ||
-           image->width <= 0 || image->height <= 0 ||
-           image->stride < image->width * 4)
-            return;
-
-        const int width = image->width;
-        const int height = image->height;
-        const size_t total = (size_t)width * (size_t)height;
-        std::vector<unsigned char> visited(total, 0);
-        std::vector<size_t> queue;
-        queue.reserve(total / 3);
-
-        const auto enqueue = [&](int x, int y)
-        {
-            if(x < 0 || y < 0 || x >= width || y >= height) return;
-            const size_t index = (size_t)y * width + x;
-            if(visited[index]) return;
-            CRGBA* row = reinterpret_cast<CRGBA*>(image->cpPixels + (size_t)y * image->stride);
-            if(!IsGreyBackgroundPixel(row[x])) return;
-            visited[index] = 1;
-            queue.push_back(index);
-        };
-
-        for(int x = 0; x < width; ++x)
-        {
-            enqueue(x, 0);
-            enqueue(x, height - 1);
-        }
-        for(int y = 1; y < height - 1; ++y)
-        {
-            enqueue(0, y);
-            enqueue(width - 1, y);
-        }
-
-        for(size_t head = 0; head < queue.size(); ++head)
-        {
-            const size_t index = queue[head];
-            const int x = (int)(index % width);
-            const int y = (int)(index / width);
-            CRGBA* row = reinterpret_cast<CRGBA*>(image->cpPixels + (size_t)y * image->stride);
-            row[x].a = 0;
-            enqueue(x - 1, y);
-            enqueue(x + 1, y);
-            enqueue(x, y - 1);
-            enqueue(x, y + 1);
-        }
-    }
-
-    static void LoadOfficialLogoTexture()
-    {
-        if(g_logoLoaded || g_logoPath[0] == 0 || access(g_logoPath, F_OK) != 0)
-            return;
-
-        if(!HasValidPngSignature(g_logoPath))
-        {
-            logger->Print(LogP_Warn, "Custom emblem file is missing a valid PNG signature.");
-            remove(g_logoPath);
-            g_logoAttempted = false;
-            return;
-        }
-
-        RwImage* image = RtPNGImageRead(g_logoPath);
-        if(!image)
-        {
-            logger->Print(LogP_Error, "Custom emblem could not be decoded. Removing cached file for a fresh download.");
-            remove(g_logoPath);
-            g_logoAttempted = false;
-            return;
-        }
-        logger->Info("Custom emblem decoded: %d x %d, %d-bit, stride %d", image->width, image->height, image->depth, image->stride);
-
-        // Preserve the original repository PNG; transparency is applied only
-        // to this in-memory image before creating the RenderWare texture.
-        RemoveConnectedGreyBackground(image);
-
-        int width = 0, height = 0, depth = 0, format = 0;
-        RwImageFindRasterFormat(image, rwRASTERTYPETEXTURE, &width, &height, &depth, &format);
-        logger->Info("Emblem raster request: %d x %d, depth %d, format %d", width, height, depth, format);
-
-        RwRaster* raster = NULL;
-        if(width > 0 && height > 0 && depth > 0)
-            raster = RwRasterCreate(width, height, depth, format);
-
-        if(raster && RwRasterSetFromImage(raster, image))
-        {
-            RwTexture* texture = RwTextureCreate(raster);
-            if(texture)
-            {
-                g_secretServiceLogo.m_pTexture = texture;
-                g_logoLoaded = true;
-                logger->Info("Custom Secret Service emblem texture created successfully.");
-            }
-            else
-            {
-                logger->Print(LogP_Error, "RenderWare could not create the custom emblem texture.");
-                RwRasterDestroy(raster);
-            }
-        }
+        if(g_logoLoaded)
+            logger->Info("Custom emblem ZYL_USSS_LOGO loaded from GTA3.TXD.");
         else
-        {
-            logger->Print(LogP_Error, "RenderWare could not create the custom emblem raster.");
-            if(raster) RwRasterDestroy(raster);
-        }
-        RwImageDestroy(image);
+            logger->Print(LogP_Warn, "Texture ZYL_USSS_LOGO was not found in GTA3.TXD; verify the imported texture name.");
+
+        return g_logoLoaded;
     }
 
     static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color);
@@ -556,12 +425,13 @@ namespace SecretServiceUI
         DrawTextScaled(x, y, value, scale, scale, color);
     }
 
-    // 640x448 canvas-pixel typography: GTA's font width and height scales are
-    // independent. Keep glyph width compact while making the requested height
-    // (24/32/42 px) genuinely readable on the welcome screen.
+    // Shared 640x448 UI typography. GTA font scale is normalized, not literal
+    // screen pixels; use one balanced scale on both axes to prevent tall,
+    // overlapping glyphs while retaining a clear 42/32/24 size hierarchy.
     static void DrawTextPx(float x, float y, const char* value, float pixelSize, const CRGBA& color)
     {
-        DrawTextScaled(x, y, value, pixelSize / 40.0f, pixelSize / 20.0f, color);
+        const float scale = pixelSize / 45.0f;
+        DrawTextScaled(x, y, value, scale, scale, color);
     }
 
     static void DrawButton()
@@ -579,8 +449,8 @@ namespace SecretServiceUI
         // Logo compartment and two-line label are side-by-side.
         DrawRect(17, 273, 57, 315, blue);
         DrawOfficialLogo(18, 274, 38, 40);
-        DrawText(60, 279, "SECRET", 0.80f, white);
-        DrawText(60, 299, "SERVICE", 0.80f, white);
+        DrawText(60, 279, "SECRET", 0.70f, white);
+        DrawText(60, 299, "SERVICE", 0.70f, white);
     }
 
     static void DrawPanel()
@@ -602,8 +472,8 @@ namespace SecretServiceUI
         DrawRect(79, 47, 121, 109, blue);
         DrawOfficialLogo(80, 57, 40, 40);
 
-        DrawText(128, 55, "SECRET SERVICE", 0.61f, white);
-        DrawText(128, 81, "CAREER COMMAND", 0.62f, gold);
+        DrawTextPx(128, 55, "SECRET SERVICE", 32.0f, white);
+        DrawTextPx(128, 81, "CAREER COMMAND", 24.0f, gold);
 
         DrawRect(258, 48, 296, 110, gold);
         DrawRect(260, 50, 294, 108, navy);
@@ -629,11 +499,11 @@ namespace SecretServiceUI
             DrawRect(87, rowTop[i], 90, rowTop[i] + 43, gold);
             const bool locked = (i == 2 && g_career.rank < 2) || (i == 4 && g_career.rank < 3);
             // Keep the right-hand rank badge separate from the label.
-            DrawText(101, rowTop[i] + 11, labels[i], locked ? 0.58f : 0.68f,
-                     locked ? CRGBA(175, 190, 210, 255) : white);
-            if(locked) DrawText(258, rowTop[i] + 14, i == 2 ? "RANK 2" : "RANK 3", 0.36f, gold);
+            DrawTextPx(101, rowTop[i] + 9, labels[i], locked ? 21.0f : 24.0f,
+                       locked ? CRGBA(175, 190, 210, 255) : white);
+            if(locked) DrawTextPx(258, rowTop[i] + 12, i == 2 ? "RANK 2" : "RANK 3", 17.0f, gold);
         }
-        if(g_statusNotice) DrawText(91, 397, g_statusNotice, 0.40f, gold);
+        if(g_statusNotice) DrawTextPx(91, 397, g_statusNotice, 17.0f, gold);
     }
 
     static void DrawRecruitmentScreen()
@@ -706,52 +576,52 @@ namespace SecretServiceUI
         DrawRect(73, 41, 335, 116, blue);
         DrawRect(80, 48, 122, 108, blue);
         DrawOfficialLogo(81, 59, 40, 40);
-        DrawText(130, 58, "SECRET SERVICE", 0.64f, white);
-        DrawText(130, 82, "CAREER RECORD", 0.62f, gold);
+        DrawTextPx(130, 56, "SECRET SERVICE", 32.0f, white);
+        DrawTextPx(130, 82, "CAREER RECORD", 24.0f, gold);
         DrawRect(301, 48, 329, 110, gold);
         DrawRect(304, 51, 326, 107, navy);
         DrawText(310, 67, "X", 0.82f, white);
         if(g_corruptSave)
         {
-            DrawText(92, 145, "CAREER SAVE RECOVERY REQUIRED", 0.59f, gold);
-            DrawText(92, 180, "Your save files have been preserved.", 0.53f, white);
-            DrawText(92, 205, "Continue and Save are disabled to prevent", 0.47f, muted);
-            DrawText(92, 225, "accidental overwriting of your career data.", 0.47f, muted);
-            DrawText(92, 265, "Close this screen and keep the save files.", 0.47f, gold);
+            DrawTextPx(92, 140, "CAREER SAVE RECOVERY REQUIRED", 24.0f, gold);
+            DrawTextPx(92, 177, "Your save files have been preserved.", 20.0f, white);
+            DrawTextPx(92, 207, "Continue and Save are disabled to prevent", 18.0f, muted);
+            DrawTextPx(92, 231, "accidental overwriting of your career data.", 18.0f, muted);
+            DrawTextPx(92, 270, "Close this screen and keep the save files.", 18.0f, gold);
             return;
         }
 
-        DrawText(92, 139, "WELCOME BACK, AGENT", 0.72f, gold);
-        DrawText(92, 174, RankName(g_career.rank), 0.59f, white);
+        DrawTextPx(92, 139, "WELCOME BACK, AGENT", 32.0f, gold);
+        DrawTextPx(92, 174, RankName(g_career.rank), 24.0f, white);
 
         char line[96];
         snprintf(line, sizeof(line), "EXPERIENCE: %d XP", g_career.experience);
-        DrawText(92, 205, line, 0.57f, muted);
+        DrawTextPx(92, 205, line, 20.0f, muted);
         snprintf(line, sizeof(line), "REPUTATION: %d / 100", g_career.reputation);
-        DrawText(92, 229, line, 0.57f, muted);
+        DrawTextPx(92, 229, line, 20.0f, muted);
         snprintf(line, sizeof(line), "DETAILS COMPLETED: %d", g_career.completedAssignments);
-        DrawText(92, 253, line, 0.50f, muted);
+        DrawTextPx(92, 253, line, 19.0f, muted);
 
         DrawRect(92, 285, 316, 332, gold);
-        DrawText(150, 301, "CONTINUE CAREER", 0.66f, navy);
+        DrawTextPx(150, 298, "CONTINUE CAREER", 22.0f, navy);
         DrawRect(92, 341, 316, 388, blue);
-        DrawText(151, 357, "SAVE PROGRESS", 0.66f, white);
+        DrawTextPx(151, 354, "SAVE PROGRESS", 22.0f, white);
         if(g_statusNotice)
-            DrawText(92, 395, g_statusNotice, 0.43f, gold);
+            DrawTextPx(92, 395, g_statusNotice, 17.0f, gold);
     }
 
     static void OnDrawing()
     {
-        // Retry a failed/late asset download periodically instead of giving up
-        // after the first launch attempt.
-        if(!g_logoLoaded && ++g_logoRetryFrames >= 180)
+        // GTA3.TXD can finish loading after the plugin starts.
+        // Resolve immediately, then retry every 180 frames if not available yet.
+        if(!g_logoLoaded)
         {
-            g_logoRetryFrames = 0;
-            PrepareOfficialLogoFile();
+            if(g_logoRetryFrames == 0 || ++g_logoRetryFrames >= 180)
+            {
+                g_logoRetryFrames = 1;
+                LoadDepartmentLogoTexture();
+            }
         }
-
-        // RenderWare is ready by the drawing callback; create the logo texture here.
-        LoadOfficialLogoTexture();
 
         // Each screen is mutually exclusive; the launcher returns after close.
         switch(g_screen)
@@ -819,7 +689,6 @@ extern "C" __attribute__((visibility("default"))) void OnModLoad()
     logger->Info("Secret Service Tactical UI loaded.");
 
     SecretServiceUI::LoadCareer();
-    SecretServiceUI::PrepareOfficialLogoFile();
 
     Events::drawingEvent += SecretServiceUI::OnDrawing;
     Events::touchScreenEvent += SecretServiceUI::OnTouch;
@@ -828,4 +697,9 @@ extern "C" __attribute__((visibility("default"))) void OnModLoad()
 extern "C" __attribute__((visibility("default"))) void OnModUnload()
 {
     SecretServiceUI::SaveCareer();
+    if(SecretServiceUI::g_logoLoaded)
+    {
+        SecretServiceUI::g_secretServiceLogo.Delete();
+        SecretServiceUI::g_logoLoaded = false;
+    }
 }

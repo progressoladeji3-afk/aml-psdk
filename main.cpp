@@ -524,12 +524,13 @@ namespace SecretServiceUI
         CSprite2d::DrawRect(rect, color);
     }
 
-    static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color)
+    static void DrawTextScaled(float x, float y, const char* value,
+                               float scaleX, float scaleY, const CRGBA& color)
     {
         // Reset all alignment state on every draw. GTA's font state is global,
         // so a previous HUD element must not affect the next label.
         CFont::SetFontStyle(FONT_SUBTITLES);
-        CFont::SetScale(scale, scale);
+        CFont::SetScale(scaleX, scaleY);
         CFont::Details.Get().Color = color;
         CFont::Details.Get().Centre = 0;
         CFont::Details.Get().RightJustify = 0;
@@ -550,11 +551,17 @@ namespace SecretServiceUI
         CFont::PrintString(ScreenUtils::ScaleX(x), ScreenUtils::ScaleY(y), value);
     }
 
-    // The welcome screen uses a 640x448 design canvas. GTA's font API takes
-    // normalized scale, so convert the requested canvas-pixel size consistently.
+    static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color)
+    {
+        DrawTextScaled(x, y, value, scale, scale, color);
+    }
+
+    // 640x448 canvas-pixel typography: GTA's font width and height scales are
+    // independent. Keep glyph width compact while making the requested height
+    // (24/32/42 px) genuinely readable on the welcome screen.
     static void DrawTextPx(float x, float y, const char* value, float pixelSize, const CRGBA& color)
     {
-        DrawText(x, y, value, pixelSize / 40.0f, color);
+        DrawTextScaled(x, y, value, pixelSize / 40.0f, pixelSize / 20.0f, color);
     }
 
     static void DrawButton()

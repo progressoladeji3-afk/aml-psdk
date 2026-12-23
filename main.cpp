@@ -296,7 +296,7 @@ namespace SecretServiceUI
     constexpr float BUTTON_RIGHT = 108.0f;
     constexpr float BUTTON_BOTTOM = 318.0f;
 
-    enum class TouchTarget { None, FloatingButton, CloseButton, AcceptAppointment, DeclineAppointment, ContinueCareer, SaveProgress, CareerProfile, ActiveAssignment, AgentCommands, RadioDispatch, DepartmentServices };
+    enum class TouchTarget { None, FloatingButton, CloseButton, AcceptAppointment, DeclineAppointment, ContinueCareer, SaveProgress, CareerProfile, ActiveAssignment, AgentCommands, RadioDispatch, DepartmentServices, CloseMenu };
     static int g_selectedEntry = -1;
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
@@ -305,9 +305,9 @@ namespace SecretServiceUI
     {
         if(g_screen == Screen::Recruitment)
         {
-            if(x >= 92.0f && x <= 316.0f && y >= 334.0f && y <= 369.0f)
+            if(x >= 92.0f && x <= 316.0f && y >= 337.0f && y <= 372.0f)
                 return TouchTarget::AcceptAppointment;
-            if(x >= 92.0f && x <= 316.0f && y >= 373.0f && y <= 405.0f)
+            if(x >= 92.0f && x <= 316.0f && y >= 378.0f && y <= 407.0f)
                 return TouchTarget::DeclineAppointment;
             return TouchTarget::None;
         }
@@ -326,6 +326,8 @@ namespace SecretServiceUI
         {
             if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
                 return TouchTarget::CloseButton;
+            if(x >= 258.0f && x <= 296.0f && y >= 48.0f && y <= 110.0f)
+                return TouchTarget::SaveProgress;
             if(x >= 87.0f && x <= 321.0f)
             {
                 if(y >= 121.0f && y <= 164.0f) return TouchTarget::CareerProfile;
@@ -333,7 +335,7 @@ namespace SecretServiceUI
                 if(y >= 213.0f && y <= 256.0f) return TouchTarget::AgentCommands;
                 if(y >= 259.0f && y <= 302.0f) return TouchTarget::RadioDispatch;
                 if(y >= 305.0f && y <= 348.0f) return TouchTarget::DepartmentServices;
-                if(y >= 351.0f && y <= 394.0f) return TouchTarget::SaveProgress;
+                if(y >= 351.0f && y <= 394.0f) return TouchTarget::CloseMenu;
             }
             return TouchTarget::None;
         }
@@ -384,9 +386,15 @@ namespace SecretServiceUI
             {
                 case TouchTarget::CareerProfile:      g_selectedEntry = 0; break;
                 case TouchTarget::ActiveAssignment:   g_selectedEntry = 1; break;
-                case TouchTarget::AgentCommands:     g_selectedEntry = 2; break;
+                case TouchTarget::AgentCommands:
+                    if(g_career.rank < 2) g_statusNotice = "LOCKED - REQUIRES SPECIAL AGENT";
+                    else g_selectedEntry = 2;
+                    break;
                 case TouchTarget::RadioDispatch:     g_selectedEntry = 3; break;
-                case TouchTarget::DepartmentServices: g_selectedEntry = 4; break;
+                case TouchTarget::DepartmentServices:
+                    if(g_career.rank < 3) g_statusNotice = "LOCKED - REQUIRES SENIOR SPECIAL AGENT";
+                    else g_selectedEntry = 4;
+                    break;
                 default: break;
             }
         }
@@ -442,11 +450,11 @@ namespace SecretServiceUI
 
     static void DrawPanel()
     {
-        const CRGBA gold(205, 166, 75, 255);
-        const CRGBA navy(4, 18, 36, 250);
-        const CRGBA blue(10, 43, 82, 255);
-        const CRGBA row(13, 53, 96, 255);
-        const CRGBA selected(28, 83, 133, 255);
+        const CRGBA gold(232, 190, 92, 255);
+        const CRGBA navy(3, 13, 31, 252);
+        const CRGBA blue(9, 45, 91, 255);
+        const CRGBA row(12, 55, 108, 255);
+        const CRGBA selected(24, 101, 166, 255);
         const CRGBA white(255, 255, 255, 255);
 
         // Taller career command panel: six full-width touch rows.
@@ -462,6 +470,9 @@ namespace SecretServiceUI
         DrawText(128, 58, "SECRET SERVICE", 0.84f, white);
         DrawText(128, 81, "CAREER COMMAND", 0.72f, gold);
 
+        DrawRect(258, 48, 296, 110, gold);
+        DrawRect(260, 50, 294, 108, navy);
+        DrawText(265, 68, "SAVE", 0.49f, white);
         DrawRect(301, 48, 329, 110, gold);
         DrawRect(304, 51, 326, 107, navy);
         DrawText(310, 67, "X", 0.82f, white);
@@ -473,7 +484,7 @@ namespace SecretServiceUI
             "AGENT COMMANDS",
             "RADIO & DISPATCH",
             "DEPARTMENT SERVICES",
-            "SAVE PROGRESS"
+            "CLOSE MENU"
         };
 
         for(int i = 0; i < 6; ++i)
@@ -481,8 +492,11 @@ namespace SecretServiceUI
             const CRGBA& fill = (g_selectedEntry == i) ? selected : row;
             DrawRect(87, rowTop[i], 321, rowTop[i] + 43, fill);
             DrawRect(87, rowTop[i], 90, rowTop[i] + 43, gold);
-            DrawText(103, rowTop[i] + 11, labels[i], 0.76f, white);
+            const bool locked = (i == 2 && g_career.rank < 2) || (i == 4 && g_career.rank < 3);
+            DrawText(103, rowTop[i] + 11, labels[i], 0.76f, locked ? CRGBA(145, 160, 180, 255) : white);
+            if(locked) DrawText(250, rowTop[i] + 13, i == 2 ? "RANK 2" : "RANK 3", 0.43f, gold);
         }
+        if(g_statusNotice) DrawText(91, 397, g_statusNotice, 0.40f, gold);
     }
 
     static void DrawRecruitmentScreen()
@@ -502,20 +516,19 @@ namespace SecretServiceUI
         DrawText(130, 76, "SECRET SERVICE", 0.72f, white);
         DrawText(130, 96, "LOS SANTOS DEPARTMENT", 0.48f, gold);
 
-        DrawText(92, 128, "WELCOME, FUTURE AGENT", 0.70f, gold);
-        DrawText(92, 155, "Welcome to the Los Santos Secret Service.", 0.54f, white);
-        DrawText(92, 177, "You are invited to begin as a Probationary Agent.", 0.49f, muted);
-        DrawText(92, 205, "Your duty is to protect the President, visiting", 0.49f, white);
-        DrawText(92, 225, "heads of state, diplomats, ministers and other", 0.49f, white);
-        DrawText(92, 245, "government officials under protective security.", 0.49f, white);
-        DrawText(92, 273, "Assignments include escorts, motorcades, site", 0.49f, white);
-        DrawText(92, 293, "security, threat investigations and emergencies.", 0.49f, white);
-        DrawText(92, 313, "Your performance determines your career progress.", 0.47f, muted);
+        DrawText(92, 128, "WELCOME TO THE SECRET SERVICE", 0.67f, gold);
+        DrawText(92, 158, "Begin your career as a Probationary Agent.", 0.54f, white);
+        DrawText(92, 190, "PROTECTIVE DUTIES", 0.56f, gold);
+        DrawText(92, 214, "Protect presidents, visiting dignitaries,", 0.55f, white);
+        DrawText(92, 236, "diplomats, ministers and government officials.", 0.55f, white);
+        DrawText(92, 270, "FIELD OPERATIONS", 0.56f, gold);
+        DrawText(92, 294, "Escorts, motorcades, site security, threat", 0.55f, white);
+        DrawText(92, 316, "investigations and emergency response.", 0.55f, white);
 
-        DrawRect(92, 334, 316, 369, gold);
-        DrawText(133, 345, "ACCEPT APPOINTMENT", 0.64f, navy);
-        DrawRect(92, 373, 316, 405, blue);
-        DrawText(159, 381, "DECLINE", 0.64f, white);
+        DrawRect(92, 337, 316, 372, gold);
+        DrawText(126, 348, "ACCEPT APPOINTMENT", 0.62f, navy);
+        DrawRect(92, 378, 316, 407, blue);
+        DrawText(163, 384, "DECLINE", 0.62f, white);
     }
 
     static const char* RankName(int rank)

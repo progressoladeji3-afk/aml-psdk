@@ -22,6 +22,12 @@ namespace SecretServiceUI
 {
     static bool g_panelOpen = false;
 
+    // HUD reference canvas: 640 x 448.
+    constexpr float BUTTON_LEFT = 14.0f;
+    constexpr float BUTTON_TOP = 270.0f;
+    constexpr float BUTTON_RIGHT = 108.0f;
+    constexpr float BUTTON_BOTTOM = 318.0f;
+
     enum class TouchTarget { None, FloatingButton, CloseButton, CloseRow };
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
@@ -49,12 +55,6 @@ namespace SecretServiceUI
         else if((target == TouchTarget::CloseButton || target == TouchTarget::CloseRow) && g_panelOpen)
             g_panelOpen = false;
     }
-
-    // HUD reference canvas: 640 x 448.
-    constexpr float BUTTON_LEFT = 14.0f;
-    constexpr float BUTTON_TOP = 270.0f;
-    constexpr float BUTTON_RIGHT = 108.0f;
-    constexpr float BUTTON_BOTTOM = 318.0f;
 
     static void DrawRect(float left, float top, float right, float bottom, const CRGBA& color)
     {

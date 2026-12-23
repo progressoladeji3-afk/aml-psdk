@@ -1,0 +1,54 @@
+SECRET SERVICE CAREER MOD — TEXTURE INSTALLATION
+Danilo1301 Mod Polícia-style TXD Tool workflow
+================================================
+
+TEXTURE FILE
+  ZYL_USSS_LOGO.png
+
+REQUIRED IN-GAME TEXTURE NAME
+  ZYL_USSS_LOGO
+
+TARGET DICTIONARY
+  gta3.txd (the GTA III texture dictionary used by GTA San Andreas)
+
+WHY THIS IS REQUIRED
+The AML plugin looks up a texture named "ZYL_USSS_LOGO" in the loaded
+"gta3" TXD slot, then draws it with CSprite2d. The PNG sitting in the
+repository is a source asset; it does not automatically enter the game's
+TXD database just because it is next to the .so file.
+
+INSTALL WITH TXD TOOL
+1. Back up the game's original gta3.txd / gta3 texture database first.
+2. Open TXD Tool and open the GTA SA Android gta3 texture dictionary
+   (the gta3.txd / gta3.txt entry in the game's texdb/gta3 folder;
+   exact file presentation varies by game-data layout).
+3. Choose Import / From Images.
+4. Select this file: ZYL_USSS_LOGO.png.
+5. Enable alpha / transparency (32-bit RGBA) so transparent pixels stay
+   transparent. Do not flatten the artwork onto a grey background.
+6. Import it as a new texture, not as a replacement for an unrelated
+   stock texture.
+7. Confirm or rename the imported texture's internal name to exactly:
+   ZYL_USSS_LOGO
+   Capitalization and spelling matter.
+8. Save/rebuild the texture database if TXD Tool asks.
+9. Start GTA SA and load the Secret Service AML plugin.
+
+IN-GAME USE
+The current plugin source searches the "gta3" TXD slot for the exact
+texture name ZYL_USSS_LOGO. It draws that texture on the floating Secret
+Service button and the career/recruitment headers.
+
+TROUBLESHOOTING
+- If the emblem is absent, first verify the texture is in gta3.txd, not
+  another dictionary, and its internal name is exactly ZYL_USSS_LOGO.
+- Verify the imported texture has an alpha channel and is not zero-sized.
+- Check AML logs for "Custom emblem ZYL_USSS_LOGO loaded" or the warning
+  that the texture was not found.
+- Restore the backup if the game crashes after editing the TXD.
+
+IMPORTANT
+This texture import is a one-time game-data installation step, like the
+Mod Polícia workflow documented by Danilo1301. It is separate from
+installing the SecretServiceCareer .so plugin. Do not overwrite any
+unrelated GTA texture.

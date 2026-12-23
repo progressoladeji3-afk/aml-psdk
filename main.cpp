@@ -62,7 +62,7 @@ namespace SecretServiceUI
     static char g_logoPath[512] = {};
     static const uint32_t CAREER_MAGIC = 0x53535643; // "SSVC"
     static const uint32_t CAREER_VERSION = 1;
-    static const char* LOGO_URL = "https://www.secretservice.gov/sites/default/files/2025-02/Star-2025-DkBlue.png";
+    static const char* LOGO_URL = "https://raw.githubusercontent.com/progressoladeji3-afk/aml-psdk/main/assets/USSS_Star.png";
     static const char* g_statusNotice = NULL;
 
     static uint32_t CalculateChecksum(const CareerSaveData& data)

@@ -117,7 +117,7 @@ namespace SecretServiceUI
         snprintf(g_backupPath, sizeof(g_backupPath), "%s%sSecretServiceCareer.bak", root, separator);
         snprintf(g_tempPath, sizeof(g_tempPath), "%s%sSecretServiceCareer.tmp", root, separator);
         snprintf(g_badPath, sizeof(g_badPath), "%s%sSecretServiceCareer.bad", root, separator);
-        snprintf(g_logoPath, sizeof(g_logoPath), "%s%sUSSS_Star_2025.png", root, separator);
+        snprintf(g_logoPath, sizeof(g_logoPath), "%s%sUSSS_Star_2026_v2.png", root, separator);
         return true;
     }
 
@@ -312,11 +312,15 @@ namespace SecretServiceUI
             return;
 
         RwImage* image = RtPNGImageRead(g_logoPath);
+        if(!image) image = RwImageRead(g_logoPath);
         if(!image)
         {
-            logger->Print(LogP_Warn, "Official Secret Service emblem PNG could not be decoded.");
+            logger->Print(LogP_Error, "Custom emblem could not be decoded. Removing cached file for a fresh download.");
+            remove(g_logoPath);
+            g_logoAttempted = false;
             return;
         }
+        logger->Info("Custom emblem decoded: %d x %d, %d-bit, stride %d", image->width, image->height, image->depth, image->stride);
 
         // Preserve the original repository PNG; transparency is applied only
         // to this in-memory image before creating the RenderWare texture.
@@ -325,16 +329,25 @@ namespace SecretServiceUI
         int width = 0, height = 0, depth = 0, format = 0;
         RwImageFindRasterFormat(image, rwRASTERTYPETEXTURE, &width, &height, &depth, &format);
         RwRaster* raster = RwRasterCreate(width, height, depth, format);
-        if(raster)
+        if(raster && RwRasterSetFromImage(raster, image))
         {
-            RwRasterSetFromImage(raster, image);
             RwTexture* texture = RwTextureCreate(raster);
             if(texture)
             {
                 g_secretServiceLogo.m_pTexture = texture;
                 g_logoLoaded = true;
-                logger->Info("Custom Secret Service emblem loaded with grey border background removed.");
+                logger->Info("Custom Secret Service emblem texture created successfully.");
             }
+            else
+            {
+                logger->Print(LogP_Error, "RenderWare could not create the custom emblem texture.");
+                RwRasterDestroy(raster);
+            }
+        }
+        else
+        {
+            logger->Print(LogP_Error, "RenderWare could not create the custom emblem raster.");
+            if(raster) RwRasterDestroy(raster);
         }
         RwImageDestroy(image);
     }
@@ -347,11 +360,6 @@ namespace SecretServiceUI
         {
             CRect rect = ScreenUtils::Scale(CRect(x, y + height, x + width, y));
             g_secretServiceLogo.Draw(rect, CRGBA(255, 255, 255, 255));
-        }
-        else
-        {
-            const CRGBA gold(225, 190, 105, 255);
-            DrawText(x + 2.0f, y + height * 0.35f, "USSS", 0.58f, gold);
         }
     }
 
@@ -488,6 +496,9 @@ namespace SecretServiceUI
         CFont::Details.Get().Justify = 0;
         CFont::Details.Get().Background = 0;
         CFont::Details.Get().BackgroundOutline = 0;
+        CFont::Details.Get().WrapEnd = 0.0f;
+        CFont::Details.Get().Centrex = 0.0f;
+        CFont::Details.Get().RightJustifyWrap = 0.0f;
         CFont::Details.Get().Proportional = 1;
         CFont::Details.Get().Shadow = 2;
         CFont::Details.Get().EdgeAmount = 1;
@@ -512,7 +523,7 @@ namespace SecretServiceUI
                  BUTTON_RIGHT - 1.5f, BUTTON_BOTTOM - 1.5f, blue);
 
         // Logo compartment and two-line label are side-by-side.
-        DrawRect(17, 273, 57, 315, white);
+        DrawRect(17, 273, 57, 315, blue);
         DrawOfficialLogo(18, 274, 38, 40);
         DrawText(60, 279, "SECRET", 0.80f, white);
         DrawText(60, 299, "SERVICE", 0.80f, white);
@@ -534,11 +545,11 @@ namespace SecretServiceUI
 
         // Header has a dedicated title column and separate close control.
         DrawRect(73, 41, 335, 115, blue);
-        DrawRect(79, 47, 121, 109, white);
+        DrawRect(79, 47, 121, 109, blue);
         DrawOfficialLogo(80, 57, 40, 40);
 
-        DrawText(128, 58, "SECRET SERVICE", 0.84f, white);
-        DrawText(128, 81, "CAREER COMMAND", 0.72f, gold);
+        DrawText(128, 55, "SECRET SERVICE", 0.61f, white);
+        DrawText(128, 81, "CAREER COMMAND", 0.62f, gold);
 
         DrawRect(258, 48, 296, 110, gold);
         DrawRect(260, 50, 294, 108, navy);
@@ -553,7 +564,7 @@ namespace SecretServiceUI
             "ACTIVE ASSIGNMENT",
             "AGENT COMMANDS",
             "RADIO & DISPATCH",
-            "DEPARTMENT SERVICES",
+            "DEPT. SERVICES",
             "CLOSE MENU"
         };
 
@@ -563,8 +574,10 @@ namespace SecretServiceUI
             DrawRect(87, rowTop[i], 321, rowTop[i] + 43, fill);
             DrawRect(87, rowTop[i], 90, rowTop[i] + 43, gold);
             const bool locked = (i == 2 && g_career.rank < 2) || (i == 4 && g_career.rank < 3);
-            DrawText(103, rowTop[i] + 11, labels[i], 0.76f, locked ? CRGBA(145, 160, 180, 255) : white);
-            if(locked) DrawText(250, rowTop[i] + 13, i == 2 ? "RANK 2" : "RANK 3", 0.43f, gold);
+            // Keep the right-hand rank badge separate from the label.
+            DrawText(101, rowTop[i] + 11, labels[i], locked ? 0.58f : 0.68f,
+                     locked ? CRGBA(175, 190, 210, 255) : white);
+            if(locked) DrawText(258, rowTop[i] + 14, i == 2 ? "RANK 2" : "RANK 3", 0.36f, gold);
         }
         if(g_statusNotice) DrawText(91, 397, g_statusNotice, 0.40f, gold);
     }
@@ -580,20 +593,20 @@ namespace SecretServiceUI
         DrawRect(70, 38, 338, 410, gold);
         DrawRect(73, 41, 335, 407, navy);
         DrawRect(73, 41, 335, 112, blue);
-        DrawRect(80, 47, 122, 106, white);
+        DrawRect(80, 47, 122, 106, blue);
         DrawOfficialLogo(81, 56, 40, 40);
         DrawText(130, 55, "UNITED STATES", 0.62f, white);
         DrawText(130, 76, "SECRET SERVICE", 0.72f, white);
         DrawText(130, 96, "LOS SANTOS DEPARTMENT", 0.48f, gold);
 
-        DrawText(92, 128, "WELCOME TO THE SECRET SERVICE", 0.67f, gold);
-        DrawText(92, 158, "Begin your career as a Probationary Agent.", 0.54f, white);
-        DrawText(92, 190, "PROTECTIVE DUTIES", 0.56f, gold);
-        DrawText(92, 214, "Protect presidents, visiting dignitaries,", 0.55f, white);
-        DrawText(92, 236, "diplomats, ministers and government officials.", 0.55f, white);
-        DrawText(92, 270, "FIELD OPERATIONS", 0.56f, gold);
-        DrawText(92, 294, "Escorts, motorcades, site security, threat", 0.55f, white);
-        DrawText(92, 316, "investigations and emergency response.", 0.55f, white);
+        DrawText(92, 126, "WELCOME TO THE", 0.68f, gold);
+        DrawText(92, 148, "SECRET SERVICE", 0.68f, gold);
+        DrawText(92, 179, "Your appointment: Probationary Agent.", 0.58f, white);
+        DrawText(92, 210, "PROTECTIVE DUTIES", 0.59f, gold);
+        DrawText(92, 235, "Presidents, dignitaries and officials.", 0.58f, white);
+        DrawText(92, 267, "FIELD OPERATIONS", 0.59f, gold);
+        DrawText(92, 292, "Escorts, motorcades, site security,", 0.58f, white);
+        DrawText(92, 314, "threat checks and emergency response.", 0.58f, white);
 
         DrawRect(92, 337, 316, 372, gold);
         DrawText(126, 348, "ACCEPT APPOINTMENT", 0.62f, navy);
@@ -624,10 +637,10 @@ namespace SecretServiceUI
         DrawRect(70, 38, 338, 410, gold);
         DrawRect(73, 41, 335, 407, navy);
         DrawRect(73, 41, 335, 116, blue);
-        DrawRect(80, 48, 122, 108, white);
+        DrawRect(80, 48, 122, 108, blue);
         DrawOfficialLogo(81, 59, 40, 40);
-        DrawText(130, 58, "SECRET SERVICE", 0.78f, white);
-        DrawText(130, 82, "CAREER RECORD", 0.66f, gold);
+        DrawText(130, 58, "SECRET SERVICE", 0.64f, white);
+        DrawText(130, 82, "CAREER RECORD", 0.62f, gold);
         DrawRect(301, 48, 329, 110, gold);
         DrawRect(304, 51, 326, 107, navy);
         DrawText(310, 67, "X", 0.82f, white);

@@ -11,7 +11,7 @@
 #undef Details
 
 // GTA San Andreas Android v2.00 (32-bit), AML 1.3.0+.
-MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.6, Progress)
+MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.7, Progress)
 NEEDGAME(com.rockstargames.gtasa)
 
 BEGIN_DEPLIST()
@@ -21,6 +21,34 @@ END_DEPLIST()
 namespace SecretServiceUI
 {
     static bool g_panelOpen = false;
+
+    enum class TouchTarget { None, FloatingButton, CloseButton, CloseRow };
+    static TouchTarget g_pressedTarget = TouchTarget::None;
+    static bool g_sawTouchDown = false;
+
+    static TouchTarget HitTest(float x, float y)
+    {
+        if(g_panelOpen)
+        {
+            if(x >= 279.0f && x <= 305.0f && y >= 73.0f && y <= 114.0f)
+                return TouchTarget::CloseButton;
+            if(x >= 93.0f && x <= 303.0f && y >= 250.0f && y <= 286.0f)
+                return TouchTarget::CloseRow;
+            return TouchTarget::None;
+        }
+        if(x >= BUTTON_LEFT && x <= BUTTON_RIGHT &&
+           y >= BUTTON_TOP && y <= BUTTON_BOTTOM)
+            return TouchTarget::FloatingButton;
+        return TouchTarget::None;
+    }
+
+    static void ActivateTarget(TouchTarget target)
+    {
+        if(target == TouchTarget::FloatingButton && !g_panelOpen)
+            g_panelOpen = true;
+        else if((target == TouchTarget::CloseButton || target == TouchTarget::CloseRow) && g_panelOpen)
+            g_panelOpen = false;
+    }
 
     // HUD reference canvas: 640 x 448.
     constexpr float BUTTON_LEFT = 14.0f;
@@ -100,8 +128,8 @@ namespace SecretServiceUI
         // Logo compartment and two-line label are side-by-side.
         DrawRect(17, 273, 57, 315, navy);
         DrawSecretServiceInsignia(21, 279);
-        DrawText(62, 280, "SECRET", 0.68f, white);
-        DrawText(62, 299, "SERVICE", 0.68f, white);
+        DrawText(62, 280, "SECRET", 0.72f, white);
+        DrawText(62, 299, "SERVICE", 0.72f, white);
     }
 
     static void DrawPanel()
@@ -123,12 +151,12 @@ namespace SecretServiceUI
         DrawSecretServiceInsignia(93, 77);
 
         // The title has a reserved text column, separate from the close control.
-        DrawText(135, 81, "SECRET SERVICE", 0.56f, white);
-        DrawText(135, 99, "TACTICAL COMMAND", 0.43f, gold);
+        DrawText(135, 81, "SECRET SERVICE", 0.60f, white);
+        DrawText(135, 100, "TACTICAL COMMAND", 0.46f, gold);
 
         DrawRect(279, 73, 305, 114, gold);
         DrawRect(282, 76, 302, 111, navy);
-        DrawText(289, 84, "X", 0.62f, white);
+        DrawText(289, 84, "X", 0.66f, white);
 
         // Each command occupies its own full-width row with generous separation.
         DrawRect(93, 127, 303, 163, row);
@@ -137,10 +165,10 @@ namespace SecretServiceUI
         DrawRect(93, 250, 303, 286, row);
 
         // Consistent left alignment and vertically balanced baselines.
-        DrawText(105, 138, "PROTECT PRESIDENT", 0.54f, white);
-        DrawText(105, 179, "AGENT COMMANDS", 0.54f, white);
-        DrawText(105, 220, "RADIO COMMUNICATIONS", 0.43f, white);
-        DrawText(105, 261, "CLOSE MENU", 0.54f, white);
+        DrawText(105, 138, "PROTECT PRESIDENT", 0.58f, white);
+        DrawText(105, 179, "AGENT COMMANDS", 0.58f, white);
+        DrawText(105, 220, "RADIO COMMUNICATIONS", 0.46f, white);
+        DrawText(105, 261, "CLOSE MENU", 0.58f, white);
     }
 
     static void OnDrawing()
@@ -153,29 +181,40 @@ namespace SecretServiceUI
     static void OnTouch(int actionType, int trackNum, int x, int y)
     {
         (void)trackNum;
+        const int action = actionType & 0xFF; // Android: DOWN=0, UP=1, CANCEL=3
 
-        // Android MotionEvent.ACTION_UP. Coordinates arrive in screen pixels.
-        if((actionType & 0xFF) != 1)
-            return;
+        const int screenWidth = ScreenUtils::GetWidth();
+        const int screenHeight = ScreenUtils::GetHeight();
+        if(screenWidth <= 0 || screenHeight <= 0) return;
 
-        const float hudX = (ScreenUtils::GetWidth() > 0)
-            ? (float)x * 640.0f / (float)ScreenUtils::GetWidth() : -1.0f;
-        const float hudY = (ScreenUtils::GetHeight() > 0)
-            ? (float)y * 448.0f / (float)ScreenUtils::GetHeight() : -1.0f;
+        const float hudX = (float)x * 640.0f / (float)screenWidth;
+        const float hudY = (float)y * 448.0f / (float)screenHeight;
 
-        if(g_panelOpen)
+        if(action == 0)
         {
-            if(hudX >= 211.0f && hudX <= 237.0f &&
-               hudY >= 116.0f && hudY <= 153.0f)
-                g_panelOpen = false;
+            g_sawTouchDown = true;
+            g_pressedTarget = HitTest(hudX, hudY);
+            if(g_pressedTarget != TouchTarget::None)
+                ActivateTarget(g_pressedTarget);
             return;
         }
 
-        if(hudX >= BUTTON_LEFT && hudX <= BUTTON_RIGHT &&
-           hudY >= BUTTON_TOP && hudY <= BUTTON_BOTTOM)
-            g_panelOpen = true;
-    }
-}
+        if(action == 1)
+        {
+            if(!g_sawTouchDown)
+                ActivateTarget(HitTest(hudX, hudY)); // release-only fallback
+
+            g_pressedTarget = TouchTarget::None;
+            g_sawTouchDown = false;
+            return;
+        }
+
+        if(action == 3)
+        {
+            g_pressedTarget = TouchTarget::None;
+            g_sawTouchDown = false;
+        }
+    }}
 
 extern "C" __attribute__((visibility("default"))) void OnModLoad()
 {

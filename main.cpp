@@ -306,18 +306,16 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerMenu)
         {
-            if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
+            if(x >= 384.0f && x <= 414.0f && y >= 43.0f && y <= 82.0f)
                 return TouchTarget::CloseButton;
-            if(x >= 258.0f && x <= 296.0f && y >= 48.0f && y <= 110.0f)
-                return TouchTarget::SaveProgress;
-            if(x >= 87.0f && x <= 321.0f)
+            if(x >= 42.0f && x <= 410.0f)
             {
-                if(y >= 121.0f && y <= 164.0f) return TouchTarget::CareerProfile;
-                if(y >= 167.0f && y <= 210.0f) return TouchTarget::ActiveAssignment;
-                if(y >= 213.0f && y <= 256.0f) return TouchTarget::AgentCommands;
-                if(y >= 259.0f && y <= 302.0f) return TouchTarget::RadioDispatch;
-                if(y >= 305.0f && y <= 348.0f) return TouchTarget::DepartmentServices;
-                if(y >= 351.0f && y <= 394.0f) return TouchTarget::CloseMenu;
+                if(y >= 119.0f && y <= 160.0f) return TouchTarget::CareerProfile;
+                if(y >= 164.0f && y <= 205.0f) return TouchTarget::ActiveAssignment;
+                if(y >= 208.0f && y <= 249.0f) return TouchTarget::AgentCommands;
+                if(y >= 252.0f && y <= 293.0f) return TouchTarget::RadioDispatch;
+                if(y >= 296.0f && y <= 337.0f) return TouchTarget::DepartmentServices;
+                if(y >= 340.0f && y <= 381.0f) return TouchTarget::CloseMenu;
             }
             return TouchTarget::None;
         }
@@ -461,54 +459,90 @@ namespace SecretServiceUI
     static void DrawPanel()
     {
         const CRGBA gold(232, 190, 92, 255);
+        const CRGBA goldBright(247, 203, 91, 255);
         const CRGBA navy(3, 13, 31, 252);
         const CRGBA blue(9, 45, 91, 255);
-        const CRGBA row(12, 55, 108, 255);
-        const CRGBA selected(24, 101, 166, 255);
+        const CRGBA row(8, 38, 78, 255);
+        const CRGBA rowAlt(10, 48, 94, 255);
+        const CRGBA selected(25, 91, 145, 255);
         const CRGBA white(255, 255, 255, 255);
+        const CRGBA muted(225, 231, 239, 255);
 
-        // Taller career command panel: six full-width touch rows.
-        // Panel bounds: X 70-338, Y 38-410.
-        DrawRect(70, 38, 338, 410, gold);
-        DrawRect(73, 41, 335, 407, navy);
+        // Career Command follows the approved wide navy-and-gold reference:
+        // a broad left-side command panel with six readable, full-width rows.
+        DrawRect(24, 25, 426, 424, gold);
+        DrawRect(28, 29, 422, 420, navy);
 
-        // Header has a dedicated title column and separate close control.
-        DrawRect(73, 41, 335, 115, blue);
-        DrawRect(79, 47, 121, 109, blue);
-        DrawOfficialLogo(80, 57, 40, 40);
+        // Department masthead and emblem.
+        DrawRect(31, 32, 419, 111, blue);
+        DrawRect(39, 39, 105, 104, navy);
+        DrawRect(41, 41, 103, 102, gold);
+        DrawOfficialLogo(43, 43, 58, 58);
 
-        DrawTextPx(128, 55, "SECRET SERVICE", 32.0f, white);
-        DrawTextPx(128, 81, "CAREER COMMAND", 24.0f, gold);
+        DrawTextPx(116, 42, "U.S. SECRET SERVICE", 35.0f, white);
+        DrawTextPx(118, 76, "PROTECT  -  SERVE  -  DEFEND", 19.0f, goldBright);
 
-        DrawRect(258, 48, 296, 110, gold);
-        DrawRect(260, 50, 294, 108, navy);
-        DrawText(265, 68, "SAVE", 0.49f, white);
-        DrawRect(301, 48, 329, 110, gold);
-        DrawRect(304, 51, 326, 107, navy);
-        DrawText(310, 67, "X", 0.82f, white);
+        // Gold title strip, matching the reference hierarchy.
+        DrawRect(111, 99, 419, 111, goldBright);
+        DrawTextPx(190, 97, "CAREER COMMAND", 21.0f, navy);
 
-        const float rowTop[6] = {121, 167, 213, 259, 305, 351};
+        // The six entries remain exactly the approved career menu structure.
+        // Each row has a compact icon tile, prominent label and useful detail.
+        const float rowTop[6] = {119, 164, 208, 252, 296, 340};
         const char* labels[6] = {
-            "CAREER PROFILE",
-            "ACTIVE ASSIGNMENT",
-            "AGENT COMMANDS",
-            "RADIO & DISPATCH",
-            "DEPT. SERVICES",
-            "CLOSE MENU"
+            "1. CAREER PROFILE",
+            "2. ACTIVE ASSIGNMENT",
+            "3. AGENT COMMANDS",
+            "4. RADIO & DISPATCH",
+            "5. DEPARTMENT SERVICES",
+            "6. CLOSE MENU"
         };
+        const char* details[6] = {
+            "Career details and current rank.",
+            "View your current security duty.",
+            "Manage available agent options.",
+            "Dispatch updates and security alerts.",
+            "Department support and services.",
+            "Return to the game."
+        };
+        const char* icons[6] = {"ID", "OPS", "AG", "COM", "SUP", "X"};
 
         for(int i = 0; i < 6; ++i)
         {
-            const CRGBA& fill = (g_selectedEntry == i) ? selected : row;
-            DrawRect(87, rowTop[i], 321, rowTop[i] + 43, fill);
-            DrawRect(87, rowTop[i], 90, rowTop[i] + 43, gold);
-            const bool locked = (i == 2 && g_career.rank < 2) || (i == 4 && g_career.rank < 3);
-            // Keep the right-hand rank badge separate from the label.
-            DrawTextPx(101, rowTop[i] + 9, labels[i], locked ? 21.0f : 24.0f,
-                       locked ? CRGBA(175, 190, 210, 255) : white);
-            if(locked) DrawTextPx(258, rowTop[i] + 12, i == 2 ? "RANK 2" : "RANK 3", 17.0f, gold);
+            const float top = rowTop[i];
+            const CRGBA& fill = (g_selectedEntry == i) ? selected : ((i % 2) ? rowAlt : row);
+            DrawRect(40, top, 410, top + 40, gold);
+            DrawRect(42, top + 2, 408, top + 38, fill);
+
+            // Separate icon tile and thin gold divider.
+            DrawRect(46, top + 5, 82, top + 35, navy);
+            DrawTextPx(49, top + 12, icons[i], 15.0f, goldBright);
+            DrawRect(88, top + 6, 90, top + 34, gold);
+
+            const bool locked = (i == 2 && g_career.rank < 2) ||
+                                (i == 4 && g_career.rank < 3);
+            DrawTextPx(99, top + 5, labels[i], 21.0f,
+                       locked ? CRGBA(174, 188, 205, 255) : white);
+            DrawTextPx(99, top + 25, details[i], 13.5f, muted);
+
+            if(locked)
+            {
+                DrawRect(359, top + 7, 402, top + 32, navy);
+                DrawTextPx(364, top + 13, i == 2 ? "RANK 2" : "RANK 3", 13.0f, goldBright);
+            }
         }
-        if(g_statusNotice) DrawTextPx(91, 397, g_statusNotice, 17.0f, gold);
+
+        // Footer control legend; the sixth row remains the actual close action.
+        DrawRect(31, 387, 419, 416, navy);
+        DrawRect(40, 391, 69, 412, gold);
+        DrawTextPx(48, 392, "X", 17.0f, navy);
+        DrawTextPx(77, 393, "CLOSE", 16.0f, white);
+        DrawRect(347, 391, 376, 412, CRGBA(74, 181, 83, 255));
+        DrawTextPx(356, 392, "A", 17.0f, navy);
+        DrawTextPx(383, 393, "SELECT", 16.0f, white);
+
+        if(g_statusNotice)
+            DrawTextPx(32, 4, g_statusNotice, 14.0f, goldBright);
     }
 
     static void DrawRecruitmentScreen()

@@ -28,7 +28,8 @@ namespace SecretServiceUI
     constexpr float BUTTON_RIGHT = 108.0f;
     constexpr float BUTTON_BOTTOM = 318.0f;
 
-    enum class TouchTarget { None, FloatingButton, CloseButton, CloseRow };
+    enum class TouchTarget { None, FloatingButton, CloseButton, CareerProfile, ActiveAssignment, AgentCommands, RadioDispatch, DepartmentServices, CloseRow };
+    static int g_selectedEntry = -1;
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
 
@@ -36,10 +37,17 @@ namespace SecretServiceUI
     {
         if(g_panelOpen)
         {
-            if(x >= 279.0f && x <= 305.0f && y >= 73.0f && y <= 114.0f)
+            if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
                 return TouchTarget::CloseButton;
-            if(x >= 93.0f && x <= 303.0f && y >= 250.0f && y <= 286.0f)
-                return TouchTarget::CloseRow;
+            if(x >= 87.0f && x <= 321.0f)
+            {
+                if(y >= 121.0f && y <= 164.0f) return TouchTarget::CareerProfile;
+                if(y >= 167.0f && y <= 210.0f) return TouchTarget::ActiveAssignment;
+                if(y >= 213.0f && y <= 256.0f) return TouchTarget::AgentCommands;
+                if(y >= 259.0f && y <= 302.0f) return TouchTarget::RadioDispatch;
+                if(y >= 305.0f && y <= 348.0f) return TouchTarget::DepartmentServices;
+                if(y >= 351.0f && y <= 394.0f) return TouchTarget::CloseRow;
+            }
             return TouchTarget::None;
         }
         if(x >= BUTTON_LEFT && x <= BUTTON_RIGHT &&
@@ -51,9 +59,30 @@ namespace SecretServiceUI
     static void ActivateTarget(TouchTarget target)
     {
         if(target == TouchTarget::FloatingButton && !g_panelOpen)
+        {
             g_panelOpen = true;
-        else if((target == TouchTarget::CloseButton || target == TouchTarget::CloseRow) && g_panelOpen)
-            g_panelOpen = false;
+            g_selectedEntry = -1;
+        }
+        else if(target == TouchTarget::CloseButton || target == TouchTarget::CloseRow)
+        {
+            if(g_panelOpen)
+            {
+                g_panelOpen = false;
+                g_selectedEntry = -1;
+            }
+        }
+        else if(g_panelOpen)
+        {
+            switch(target)
+            {
+                case TouchTarget::CareerProfile:      g_selectedEntry = 0; break;
+                case TouchTarget::ActiveAssignment:   g_selectedEntry = 1; break;
+                case TouchTarget::AgentCommands:     g_selectedEntry = 2; break;
+                case TouchTarget::RadioDispatch:     g_selectedEntry = 3; break;
+                case TouchTarget::DepartmentServices: g_selectedEntry = 4; break;
+                default: break;
+            }
+        }
     }
 
     static void DrawRect(float left, float top, float right, float bottom, const CRGBA& color)
@@ -138,37 +167,43 @@ namespace SecretServiceUI
         const CRGBA navy(4, 18, 36, 250);
         const CRGBA blue(10, 43, 82, 255);
         const CRGBA row(13, 53, 96, 255);
+        const CRGBA selected(28, 83, 133, 255);
         const CRGBA white(255, 255, 255, 255);
 
-        // Shifted upward and right, still clearly left of screen centre.
-        // Panel bounds: X 82-314, Y 65-297.
-        DrawRect(82, 65, 314, 297, gold);
-        DrawRect(85, 68, 311, 294, navy);
+        // Taller career command panel: six full-width touch rows.
+        // Panel bounds: X 70-338, Y 38-410.
+        DrawRect(70, 38, 338, 410, gold);
+        DrawRect(73, 41, 335, 407, navy);
 
-        // Dedicated header band. Title and subtitle cannot overlap menu rows.
-        DrawRect(85, 68, 311, 119, blue);
-        DrawRect(90, 73, 128, 114, navy);
-        DrawSecretServiceInsignia(93, 77);
+        // Header has a dedicated title column and separate close control.
+        DrawRect(73, 41, 335, 115, blue);
+        DrawRect(79, 47, 121, 109, navy);
+        DrawSecretServiceInsignia(83, 53);
 
-        // The title has a reserved text column, separate from the close control.
-        DrawText(135, 80, "SECRET SERVICE", 0.82f, white);
-        DrawText(135, 99, "TACTICAL COMMAND", 0.68f, gold);
+        DrawText(128, 58, "SECRET SERVICE", 0.84f, white);
+        DrawText(128, 81, "CAREER COMMAND", 0.72f, gold);
 
-        DrawRect(279, 73, 305, 114, gold);
-        DrawRect(282, 76, 302, 111, navy);
-        DrawText(288, 81, "X", 0.82f, white);
+        DrawRect(301, 48, 329, 110, gold);
+        DrawRect(304, 51, 326, 107, navy);
+        DrawText(310, 67, "X", 0.82f, white);
 
-        // Each command occupies its own full-width row with generous separation.
-        DrawRect(93, 127, 303, 163, row);
-        DrawRect(93, 168, 303, 204, row);
-        DrawRect(93, 209, 303, 245, row);
-        DrawRect(93, 250, 303, 286, row);
+        const float rowTop[6] = {121, 167, 213, 259, 305, 351};
+        const char* labels[6] = {
+            "CAREER PROFILE",
+            "ACTIVE ASSIGNMENT",
+            "AGENT COMMANDS",
+            "RADIO & DISPATCH",
+            "DEPARTMENT SERVICES",
+            "CLOSE MENU"
+        };
 
-        // Consistent left alignment and vertically balanced baselines.
-        DrawText(105, 134, "PROTECT PRESIDENT", 0.78f, white);
-        DrawText(105, 175, "AGENT COMMANDS", 0.78f, white);
-        DrawText(105, 216, "RADIO COMMS", 0.78f, white);
-        DrawText(105, 257, "CLOSE MENU", 0.78f, white);
+        for(int i = 0; i < 6; ++i)
+        {
+            const CRGBA& fill = (g_selectedEntry == i) ? selected : row;
+            DrawRect(87, rowTop[i], 321, rowTop[i] + 43, fill);
+            DrawRect(87, rowTop[i], 90, rowTop[i] + 43, gold);
+            DrawText(103, rowTop[i] + 11, labels[i], 0.76f, white);
+        }
     }
 
     static void OnDrawing()

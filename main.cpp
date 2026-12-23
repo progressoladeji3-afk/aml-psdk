@@ -11,7 +11,7 @@
 #undef Details
 
 // GTA San Andreas Android v2.00 (32-bit), AML 1.3.0+.
-MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.7, Progress)
+MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.8, Progress)
 NEEDGAME(com.rockstargames.gtasa)
 
 BEGIN_DEPLIST()
@@ -151,12 +151,12 @@ namespace SecretServiceUI
         DrawSecretServiceInsignia(93, 77);
 
         // The title has a reserved text column, separate from the close control.
-        DrawText(135, 81, "SECRET SERVICE", 0.60f, white);
-        DrawText(135, 100, "TACTICAL COMMAND", 0.46f, gold);
+        DrawText(135, 81, "SECRET SERVICE", 0.72f, white);
+        DrawText(135, 99, "TACTICAL COMMAND", 0.58f, gold);
 
         DrawRect(279, 73, 305, 114, gold);
         DrawRect(282, 76, 302, 111, navy);
-        DrawText(289, 84, "X", 0.66f, white);
+        DrawText(289, 82, "X", 0.78f, white);
 
         // Each command occupies its own full-width row with generous separation.
         DrawRect(93, 127, 303, 163, row);
@@ -165,17 +165,20 @@ namespace SecretServiceUI
         DrawRect(93, 250, 303, 286, row);
 
         // Consistent left alignment and vertically balanced baselines.
-        DrawText(105, 138, "PROTECT PRESIDENT", 0.58f, white);
-        DrawText(105, 179, "AGENT COMMANDS", 0.58f, white);
-        DrawText(105, 220, "RADIO COMMUNICATIONS", 0.46f, white);
-        DrawText(105, 261, "CLOSE MENU", 0.58f, white);
+        DrawText(105, 135, "PROTECT PRESIDENT", 0.70f, white);
+        DrawText(105, 176, "AGENT COMMANDS", 0.70f, white);
+        DrawText(105, 218, "RADIO COMMUNICATIONS", 0.54f, white);
+        DrawText(105, 258, "CLOSE MENU", 0.70f, white);
     }
 
     static void OnDrawing()
     {
-        DrawButton();
+        // The floating control and the main panel are mutually exclusive.
+        // Opening the panel hides the mini button; closing restores it.
         if(g_panelOpen)
             DrawPanel();
+        else
+            DrawButton();
     }
 
     static void OnTouch(int actionType, int trackNum, int x, int y)

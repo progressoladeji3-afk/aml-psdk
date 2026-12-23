@@ -190,31 +190,43 @@ namespace SecretServiceUI
         const float hudX = (float)x * 640.0f / (float)screenWidth;
         const float hudY = (float)y * 448.0f / (float)screenHeight;
 
-        if(action == 0)
+        if(action == 0) // ACTION_DOWN
         {
             g_sawTouchDown = true;
             g_pressedTarget = HitTest(hudX, hudY);
-            if(g_pressedTarget != TouchTarget::None)
-                ActivateTarget(g_pressedTarget);
             return;
         }
 
-        if(action == 1)
+        if(action == 1) // ACTION_UP
         {
-            if(!g_sawTouchDown)
-                ActivateTarget(HitTest(hudX, hudY)); // release-only fallback
+            const TouchTarget releasedTarget = HitTest(hudX, hudY);
+
+            if(g_sawTouchDown)
+            {
+                // Like ModPolicia, accept a button only when the same
+                // control was pressed and released inside its bounds.
+                if(g_pressedTarget != TouchTarget::None &&
+                   releasedTarget == g_pressedTarget)
+                    ActivateTarget(releasedTarget);
+            }
+            else
+            {
+                // Compatibility fallback for release-only event delivery.
+                ActivateTarget(releasedTarget);
+            }
 
             g_pressedTarget = TouchTarget::None;
             g_sawTouchDown = false;
             return;
         }
 
-        if(action == 3)
+        if(action == 3) // ACTION_CANCEL
         {
             g_pressedTarget = TouchTarget::None;
             g_sawTouchDown = false;
         }
-    }}
+    }
+}
 
 extern "C" __attribute__((visibility("default"))) void OnModLoad()
 {

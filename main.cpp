@@ -374,6 +374,11 @@ namespace SecretServiceUI
             g_statusNotice = SaveCareer() ? "CAREER PROGRESS SAVED" : "SAVE FAILED - ORIGINAL DATA PRESERVED";
             g_selectedEntry = (g_screen == Screen::CareerMenu) ? 5 : -1;
         }
+        else if(target == TouchTarget::CloseMenu && g_screen == Screen::CareerMenu)
+        {
+            g_screen = Screen::FloatingButton;
+            g_selectedEntry = -1;
+        }
         else if(target == TouchTarget::CloseButton &&
                 (g_screen == Screen::CareerMenu || g_screen == Screen::CareerHome))
         {

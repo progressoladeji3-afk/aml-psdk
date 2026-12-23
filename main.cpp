@@ -239,7 +239,7 @@ namespace SecretServiceUI
         }
 
         CTxdStore::PushCurrentTxd();
-        CTxdStore::SetCurrentTxd(txdSlot);
+        CTxdStore::SetCurrentTxd(txdSlot, NULL);
         RwTexDictionary* dictionary = RwTexDictionaryGetCurrent();
         RwTexture* texture = dictionary
             ? RwTexDictionaryFindNamedTexture(dictionary, "ZYL_USSS_LOGO")

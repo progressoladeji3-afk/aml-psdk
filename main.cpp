@@ -11,7 +11,7 @@
 #undef Details
 
 // GTA San Andreas Android v2.00 (32-bit), AML 1.3.0+.
-MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.8, Progress)
+MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.9, Progress)
 NEEDGAME(com.rockstargames.gtasa)
 
 BEGIN_DEPLIST()
@@ -128,8 +128,8 @@ namespace SecretServiceUI
         // Logo compartment and two-line label are side-by-side.
         DrawRect(17, 273, 57, 315, navy);
         DrawSecretServiceInsignia(21, 279);
-        DrawText(62, 280, "SECRET", 0.72f, white);
-        DrawText(62, 299, "SERVICE", 0.72f, white);
+        DrawText(60, 279, "SECRET", 0.80f, white);
+        DrawText(60, 299, "SERVICE", 0.80f, white);
     }
 
     static void DrawPanel()
@@ -151,12 +151,12 @@ namespace SecretServiceUI
         DrawSecretServiceInsignia(93, 77);
 
         // The title has a reserved text column, separate from the close control.
-        DrawText(135, 81, "SECRET SERVICE", 0.72f, white);
-        DrawText(135, 99, "TACTICAL COMMAND", 0.58f, gold);
+        DrawText(135, 80, "SECRET SERVICE", 0.82f, white);
+        DrawText(135, 99, "TACTICAL COMMAND", 0.68f, gold);
 
         DrawRect(279, 73, 305, 114, gold);
         DrawRect(282, 76, 302, 111, navy);
-        DrawText(289, 82, "X", 0.78f, white);
+        DrawText(288, 81, "X", 0.82f, white);
 
         // Each command occupies its own full-width row with generous separation.
         DrawRect(93, 127, 303, 163, row);
@@ -165,10 +165,10 @@ namespace SecretServiceUI
         DrawRect(93, 250, 303, 286, row);
 
         // Consistent left alignment and vertically balanced baselines.
-        DrawText(105, 135, "PROTECT PRESIDENT", 0.70f, white);
-        DrawText(105, 176, "AGENT COMMANDS", 0.70f, white);
-        DrawText(105, 218, "RADIO COMMUNICATIONS", 0.54f, white);
-        DrawText(105, 258, "CLOSE MENU", 0.70f, white);
+        DrawText(105, 134, "PROTECT PRESIDENT", 0.78f, white);
+        DrawText(105, 175, "AGENT COMMANDS", 0.78f, white);
+        DrawText(105, 216, "RADIO COMMS", 0.78f, white);
+        DrawText(105, 257, "CLOSE MENU", 0.78f, white);
     }
 
     static void OnDrawing()

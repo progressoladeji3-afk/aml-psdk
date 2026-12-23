@@ -4,9 +4,18 @@
 #include <aml-psdk/game_sa/Events.h>
 #include <aml-psdk/game_sa/engine/Font.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
+#include <aml-psdk/renderware/RwImage.h>
+#include <aml-psdk/renderware/RwRaster.h>
+#include <aml-psdk/renderware/RwTexture.h>
 #include <aml-psdk/game_sa/utils/ScreenUtils.h>
 #include <aml-psdk/gta_base/Rect.h>
 #include <aml-psdk/gta_base/RGBA.h>
+
+#include <cstdint>
+#include <cstddef>
+#include <cstdio>
+#include <cstring>
+#include <unistd.h>
 
 #undef Details
 
@@ -20,6 +29,240 @@ END_DEPLIST()
 
 namespace SecretServiceUI
 {
+    enum class Screen { FloatingButton, Recruitment, CareerHome, CareerMenu };
+    static Screen g_screen = Screen::FloatingButton;
+
+    struct CareerSaveData
+    {
+        uint32_t magic;
+        uint32_t version;
+        uint32_t generation;
+        uint32_t accepted;
+        int32_t rank;
+        int32_t experience;
+        int32_t reputation;
+        int32_t completedAssignments;
+        int32_t failedAssignments;
+        uint32_t unlockedFeatures;
+        uint32_t activeAssignmentId;
+        uint32_t checksum;
+    };
+
+    static CareerSaveData g_career = {};
+    static bool g_hasSave = false;
+    static bool g_corruptSave = false;
+    static bool g_logoAttempted = false;
+    static bool g_logoLoaded = false;
+    static CSprite2d g_secretServiceLogo;
+    static char g_savePath[512] = {};
+    static char g_backupPath[512] = {};
+    static char g_tempPath[512] = {};
+    static char g_logoPath[512] = {};
+    static const uint32_t CAREER_MAGIC = 0x53535643; // "SSVC"
+    static const uint32_t CAREER_VERSION = 1;
+    static const char* LOGO_URL = "https://www.secretservice.gov/sites/default/files/2025-02/Star-2025-DkBlue.png";
+    static const char* g_statusNotice = NULL;
+
+    static uint32_t CalculateChecksum(const CareerSaveData& data)
+    {
+        const unsigned char* bytes = reinterpret_cast<const unsigned char*>(&data);
+        uint32_t hash = 2166136261u;
+        for(size_t i = 0; i < offsetof(CareerSaveData, checksum); ++i)
+        {
+            hash ^= bytes[i];
+            hash *= 16777619u;
+        }
+        return hash;
+    }
+
+    static bool ValidateSave(const CareerSaveData& data)
+    {
+        return data.magic == CAREER_MAGIC &&
+               data.version == CAREER_VERSION &&
+               data.accepted == 1 &&
+               data.rank >= 1 && data.rank <= 10 &&
+               data.experience >= 0 &&
+               data.reputation >= 0 && data.reputation <= 100 &&
+               data.checksum == CalculateChecksum(data);
+    }
+
+    static bool ReadSaveFile(const char* path, CareerSaveData* out)
+    {
+        FILE* file = fopen(path, "rb");
+        if(!file) return false;
+        CareerSaveData candidate = {};
+        const size_t count = fread(&candidate, 1, sizeof(candidate), file);
+        const int extra = fgetc(file);
+        fclose(file);
+        if(count != sizeof(candidate) || extra != EOF || !ValidateSave(candidate))
+            return false;
+        *out = candidate;
+        return true;
+    }
+
+    static bool BuildStoragePaths()
+    {
+        if(g_savePath[0] != 0) return true;
+        const char* root = (aml != NULL) ? aml->GetAndroidDataPath() : NULL;
+        if(root == NULL || root[0] == 0)
+            root = (aml != NULL) ? aml->GetDataPath() : NULL;
+        if(root == NULL || root[0] == 0) return false;
+
+        const size_t len = strlen(root);
+        const char* separator = (len > 0 && root[len - 1] == '/') ? "" : "/";
+        snprintf(g_savePath, sizeof(g_savePath), "%s%sSecretServiceCareer.dat", root, separator);
+        snprintf(g_backupPath, sizeof(g_backupPath), "%s%sSecretServiceCareer.bak", root, separator);
+        snprintf(g_tempPath, sizeof(g_tempPath), "%s%sSecretServiceCareer.tmp", root, separator);
+        snprintf(g_logoPath, sizeof(g_logoPath), "%s%sUSSS_Star_2025.png", root, separator);
+        return true;
+    }
+
+    static bool LoadCareer()
+    {
+        if(!BuildStoragePaths()) return false;
+
+        CareerSaveData loaded = {};
+        if(ReadSaveFile(g_savePath, &loaded))
+        {
+            g_career = loaded;
+            g_hasSave = true;
+            return true;
+        }
+
+        if(ReadSaveFile(g_backupPath, &loaded))
+        {
+            g_career = loaded;
+            g_hasSave = true;
+            g_statusNotice = "BACKUP CAREER SAVE RESTORED";
+            return true;
+        }
+
+        g_hasSave = false;
+        g_corruptSave = (access(g_savePath, F_OK) == 0 || access(g_backupPath, F_OK) == 0);
+        return false;
+    }
+
+    static bool WriteCareerFile(const char* path, const CareerSaveData& data)
+    {
+        FILE* file = fopen(path, "wb");
+        if(!file) return false;
+        const bool written = fwrite(&data, 1, sizeof(data), file) == sizeof(data);
+        const bool flushed = (fflush(file) == 0);
+        if(written && flushed) fsync(fileno(file));
+        const bool closed = (fclose(file) == 0);
+        return written && flushed && closed;
+    }
+
+    static bool SaveCareer()
+    {
+        if(!BuildStoragePaths() || !g_career.accepted)
+            return false;
+
+        CareerSaveData next = g_career;
+        next.magic = CAREER_MAGIC;
+        next.version = CAREER_VERSION;
+        next.generation += 1;
+        next.accepted = 1;
+        next.checksum = CalculateChecksum(next);
+
+        if(!WriteCareerFile(g_tempPath, next))
+        {
+            remove(g_tempPath);
+            return false;
+        }
+
+        const bool hasPrimary = (access(g_savePath, F_OK) == 0);
+        if(hasPrimary)
+        {
+            // Preserve the last known primary before replacing it.
+            remove(g_backupPath);
+            if(rename(g_savePath, g_backupPath) != 0)
+            {
+                remove(g_tempPath);
+                return false;
+            }
+        }
+
+        if(rename(g_tempPath, g_savePath) != 0)
+        {
+            if(hasPrimary)
+                rename(g_backupPath, g_savePath);
+            remove(g_tempPath);
+            return false;
+        }
+
+        g_career = next;
+        g_hasSave = true;
+        g_corruptSave = false;
+        return true;
+    }
+
+    static void BeginNewCareer()
+    {
+        memset(&g_career, 0, sizeof(g_career));
+        g_career.magic = CAREER_MAGIC;
+        g_career.version = CAREER_VERSION;
+        g_career.accepted = 1;
+        g_career.rank = 1;
+        g_career.experience = 0;
+        g_career.reputation = 100;
+        g_career.unlockedFeatures = 0x00000003u; // Profile, assignment and basic dispatch.
+        g_career.activeAssignmentId = 0;
+        g_statusNotice = SaveCareer() ? "APPOINTMENT ACCEPTED - CAREER SAVED" : "CAREER CREATED - SAVE FAILED";
+    }
+
+    static void LoadOfficialLogo()
+    {
+        if(g_logoAttempted || !BuildStoragePaths()) return;
+        g_logoAttempted = true;
+
+        if(access(g_logoPath, F_OK) != 0)
+        {
+            if(aml == NULL || !aml->DownloadFile(LOGO_URL, g_logoPath))
+            {
+                logger->Warn("Official Secret Service emblem download failed; will retry next game launch.");
+                return;
+            }
+        }
+
+        RwImage* image = RtPNGImageRead(g_logoPath);
+        if(!image)
+        {
+            logger->Warn("Official Secret Service emblem PNG could not be decoded.");
+            return;
+        }
+
+        int width = 0, height = 0, depth = 0, format = 0;
+        RwImageFindRasterFormat(image, rwRASTERTYPETEXTURE, &width, &height, &depth, &format);
+        RwRaster* raster = RwRasterCreate(width, height, depth, format);
+        if(raster)
+        {
+            RwRasterSetFromImage(raster, image);
+            RwTexture* texture = RwTextureCreate(raster);
+            if(texture)
+            {
+                g_secretServiceLogo.m_pTexture = texture;
+                g_logoLoaded = true;
+                logger->Info("Official 2025 Secret Service star emblem loaded.");
+            }
+        }
+        RwImageDestroy(image);
+    }
+
+    static void DrawOfficialLogo(float x, float y, float width, float height)
+    {
+        if(g_logoLoaded && g_secretServiceLogo.m_pTexture)
+        {
+            CRect rect = ScreenUtils::Scale(CRect(x, y + height, x + width, y));
+            g_secretServiceLogo.Draw(rect, CRGBA(255, 255, 255, 255));
+        }
+        else
+        {
+            const CRGBA gold(225, 190, 105, 255);
+            DrawText(x + 2.0f, y + height * 0.35f, "USSS", 0.58f, gold);
+        }
+    }
+
     static bool g_panelOpen = false;
 
     // HUD reference canvas: 640 x 448.
@@ -28,14 +271,30 @@ namespace SecretServiceUI
     constexpr float BUTTON_RIGHT = 108.0f;
     constexpr float BUTTON_BOTTOM = 318.0f;
 
-    enum class TouchTarget { None, FloatingButton, CloseButton, CareerProfile, ActiveAssignment, AgentCommands, RadioDispatch, DepartmentServices, CloseRow };
+    enum class TouchTarget { None, FloatingButton, CloseButton, AcceptAppointment, DeclineAppointment, ContinueCareer, SaveProgress, CareerProfile, ActiveAssignment, AgentCommands, RadioDispatch, DepartmentServices };
     static int g_selectedEntry = -1;
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
 
     static TouchTarget HitTest(float x, float y)
     {
-        if(g_panelOpen)
+        if(g_screen == Screen::Recruitment)
+        {
+            if(x >= 92.0f && x <= 316.0f && y >= 334.0f && y <= 369.0f)
+                return TouchTarget::AcceptAppointment;
+            if(x >= 92.0f && x <= 316.0f && y >= 373.0f && y <= 405.0f)
+                return TouchTarget::DeclineAppointment;
+            return TouchTarget::None;
+        }
+        if(g_screen == Screen::CareerHome)
+        {
+            if(x >= 92.0f && x <= 316.0f && y >= 285.0f && y <= 332.0f)
+                return TouchTarget::ContinueCareer;
+            if(x >= 92.0f && x <= 316.0f && y >= 341.0f && y <= 388.0f)
+                return TouchTarget::SaveProgress;
+            return TouchTarget::None;
+        }
+        if(g_screen == Screen::CareerMenu)
         {
             if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
                 return TouchTarget::CloseButton;
@@ -46,11 +305,12 @@ namespace SecretServiceUI
                 if(y >= 213.0f && y <= 256.0f) return TouchTarget::AgentCommands;
                 if(y >= 259.0f && y <= 302.0f) return TouchTarget::RadioDispatch;
                 if(y >= 305.0f && y <= 348.0f) return TouchTarget::DepartmentServices;
-                if(y >= 351.0f && y <= 394.0f) return TouchTarget::CloseRow;
+                if(y >= 351.0f && y <= 394.0f) return TouchTarget::SaveProgress;
             }
             return TouchTarget::None;
         }
-        if(x >= BUTTON_LEFT && x <= BUTTON_RIGHT &&
+        if(g_screen == Screen::FloatingButton &&
+           x >= BUTTON_LEFT && x <= BUTTON_RIGHT &&
            y >= BUTTON_TOP && y <= BUTTON_BOTTOM)
             return TouchTarget::FloatingButton;
         return TouchTarget::None;
@@ -58,20 +318,39 @@ namespace SecretServiceUI
 
     static void ActivateTarget(TouchTarget target)
     {
-        if(target == TouchTarget::FloatingButton && !g_panelOpen)
+        if(target == TouchTarget::FloatingButton && g_screen == Screen::FloatingButton)
         {
-            g_panelOpen = true;
+            g_statusNotice = NULL;
+            g_screen = g_corruptSave ? Screen::CareerHome :
+                       (g_career.accepted ? Screen::CareerHome : Screen::Recruitment);
+        }
+        else if(target == TouchTarget::AcceptAppointment && g_screen == Screen::Recruitment && !g_corruptSave)
+        {
+            BeginNewCareer();
+            g_screen = Screen::CareerMenu;
             g_selectedEntry = -1;
         }
-        else if(target == TouchTarget::CloseButton || target == TouchTarget::CloseRow)
+        else if(target == TouchTarget::DeclineAppointment && g_screen == Screen::Recruitment)
         {
-            if(g_panelOpen)
-            {
-                g_panelOpen = false;
-                g_selectedEntry = -1;
-            }
+            g_screen = Screen::FloatingButton;
         }
-        else if(g_panelOpen)
+        else if(target == TouchTarget::ContinueCareer && g_screen == Screen::CareerHome && g_career.accepted)
+        {
+            g_screen = Screen::CareerMenu;
+            g_selectedEntry = -1;
+        }
+        else if(target == TouchTarget::SaveProgress &&
+                (g_screen == Screen::CareerHome || g_screen == Screen::CareerMenu))
+        {
+            g_statusNotice = SaveCareer() ? "CAREER PROGRESS SAVED" : "SAVE FAILED - ORIGINAL DATA PRESERVED";
+            g_selectedEntry = (g_screen == Screen::CareerMenu) ? 5 : -1;
+        }
+        else if(target == TouchTarget::CloseButton && g_screen == Screen::CareerMenu)
+        {
+            g_screen = Screen::FloatingButton;
+            g_selectedEntry = -1;
+        }
+        else if(g_screen == Screen::CareerMenu)
         {
             switch(target)
             {
@@ -155,8 +434,8 @@ namespace SecretServiceUI
                  BUTTON_RIGHT - 1.5f, BUTTON_BOTTOM - 1.5f, blue);
 
         // Logo compartment and two-line label are side-by-side.
-        DrawRect(17, 273, 57, 315, navy);
-        DrawSecretServiceInsignia(21, 279);
+        DrawRect(17, 273, 57, 315, white);
+        DrawOfficialLogo(18, 274, 38, 40);
         DrawText(60, 279, "SECRET", 0.80f, white);
         DrawText(60, 299, "SERVICE", 0.80f, white);
     }
@@ -177,8 +456,8 @@ namespace SecretServiceUI
 
         // Header has a dedicated title column and separate close control.
         DrawRect(73, 41, 335, 115, blue);
-        DrawRect(79, 47, 121, 109, navy);
-        DrawSecretServiceInsignia(83, 53);
+        DrawRect(79, 47, 121, 109, white);
+        DrawOfficialLogo(80, 57, 40, 40);
 
         DrawText(128, 58, "SECRET SERVICE", 0.84f, white);
         DrawText(128, 81, "CAREER COMMAND", 0.72f, gold);
@@ -194,7 +473,7 @@ namespace SecretServiceUI
             "AGENT COMMANDS",
             "RADIO & DISPATCH",
             "DEPARTMENT SERVICES",
-            "CLOSE MENU"
+            "SAVE PROGRESS"
         };
 
         for(int i = 0; i < 6; ++i)
@@ -206,14 +485,97 @@ namespace SecretServiceUI
         }
     }
 
+    static void DrawRecruitmentScreen()
+    {
+        const CRGBA gold(205, 166, 75, 255);
+        const CRGBA navy(4, 18, 36, 250);
+        const CRGBA blue(10, 43, 82, 255);
+        const CRGBA white(255, 255, 255, 255);
+        const CRGBA muted(218, 226, 235, 255);
+
+        DrawRect(70, 38, 338, 410, gold);
+        DrawRect(73, 41, 335, 407, navy);
+        DrawRect(73, 41, 335, 112, blue);
+        DrawRect(80, 47, 122, 106, white);
+        DrawOfficialLogo(81, 56, 40, 40);
+        DrawText(130, 55, "UNITED STATES", 0.62f, white);
+        DrawText(130, 76, "SECRET SERVICE", 0.72f, white);
+        DrawText(130, 96, "LOS SANTOS DEPARTMENT", 0.48f, gold);
+
+        DrawText(92, 128, "WELCOME, FUTURE AGENT", 0.70f, gold);
+        DrawText(92, 155, "Welcome to the Los Santos Secret Service.", 0.54f, white);
+        DrawText(92, 177, "You are invited to begin as a Probationary Agent.", 0.49f, muted);
+        DrawText(92, 205, "Your duty is to protect the President, visiting", 0.49f, white);
+        DrawText(92, 225, "heads of state, diplomats, ministers and other", 0.49f, white);
+        DrawText(92, 245, "government officials under protective security.", 0.49f, white);
+        DrawText(92, 273, "Assignments include escorts, motorcades, site", 0.49f, white);
+        DrawText(92, 293, "security, threat investigations and emergencies.", 0.49f, white);
+        DrawText(92, 313, "Your performance determines your career progress.", 0.47f, muted);
+
+        DrawRect(92, 334, 316, 369, gold);
+        DrawText(133, 345, "ACCEPT APPOINTMENT", 0.64f, navy);
+        DrawRect(92, 373, 316, 405, blue);
+        DrawText(159, 381, "DECLINE", 0.64f, white);
+    }
+
+    static const char* RankName(int rank)
+    {
+        static const char* ranks[10] = {
+            "PROBATIONARY AGENT", "SPECIAL AGENT", "SENIOR SPECIAL AGENT",
+            "SUPERVISORY SPECIAL AGENT", "ASSISTANT SAIC", "DEPUTY SAIC",
+            "SPECIAL AGENT IN CHARGE", "DEPUTY DIRECTOR",
+            "ASSISTANT DIRECTOR", "DIRECTOR OF SECRET SERVICE"
+        };
+        if(rank < 1 || rank > 10) return "UNASSIGNED";
+        return ranks[rank - 1];
+    }
+
+    static void DrawCareerHome()
+    {
+        const CRGBA gold(205, 166, 75, 255);
+        const CRGBA navy(4, 18, 36, 250);
+        const CRGBA blue(10, 43, 82, 255);
+        const CRGBA white(255, 255, 255, 255);
+        const CRGBA muted(218, 226, 235, 255);
+
+        DrawRect(70, 38, 338, 410, gold);
+        DrawRect(73, 41, 335, 407, navy);
+        DrawRect(73, 41, 335, 116, blue);
+        DrawRect(80, 48, 122, 108, white);
+        DrawOfficialLogo(81, 59, 40, 40);
+        DrawText(130, 58, "SECRET SERVICE", 0.78f, white);
+        DrawText(130, 82, "CAREER RECORD", 0.66f, gold);
+        DrawText(92, 139, "WELCOME BACK, AGENT", 0.72f, gold);
+        DrawText(92, 174, RankName(g_career.rank), 0.59f, white);
+
+        char line[96];
+        snprintf(line, sizeof(line), "EXPERIENCE: %d XP", g_career.experience);
+        DrawText(92, 205, line, 0.57f, muted);
+        snprintf(line, sizeof(line), "REPUTATION: %d / 100", g_career.reputation);
+        DrawText(92, 229, line, 0.57f, muted);
+        snprintf(line, sizeof(line), "DETAILS COMPLETED: %d", g_career.completedAssignments);
+        DrawText(92, 253, line, 0.50f, muted);
+
+        DrawRect(92, 285, 316, 332, gold);
+        DrawText(150, 301, "CONTINUE CAREER", 0.66f, navy);
+        DrawRect(92, 341, 316, 388, blue);
+        DrawText(151, 357, "SAVE PROGRESS", 0.66f, white);
+        if(g_statusNotice)
+            DrawText(92, 395, g_statusNotice, 0.43f, gold);
+        if(g_corruptSave)
+            DrawText(92, 127, "SAVE ERROR - FILES PRESERVED", 0.48f, gold);
+    }
+
     static void OnDrawing()
     {
-        // The floating control and the main panel are mutually exclusive.
-        // Opening the panel hides the mini button; closing restores it.
-        if(g_panelOpen)
-            DrawPanel();
-        else
-            DrawButton();
+        // Each screen is mutually exclusive; the launcher returns after close.
+        switch(g_screen)
+        {
+            case Screen::FloatingButton: DrawButton(); break;
+            case Screen::Recruitment:    DrawRecruitmentScreen(); break;
+            case Screen::CareerHome:     DrawCareerHome(); break;
+            case Screen::CareerMenu:     DrawPanel(); break;
+        }
     }
 
     static void OnTouch(int actionType, int trackNum, int x, int y)
@@ -271,6 +633,14 @@ extern "C" __attribute__((visibility("default"))) void OnModLoad()
     logger->SetTag("Secret Service Tactical");
     logger->Info("Secret Service Tactical UI loaded.");
 
+    SecretServiceUI::LoadCareer();
+    SecretServiceUI::LoadOfficialLogo();
+
     Events::drawingEvent += SecretServiceUI::OnDrawing;
     Events::touchScreenEvent += SecretServiceUI::OnTouch;
+}
+
+extern "C" __attribute__((visibility("default"))) void OnModUnload()
+{
+    SecretServiceUI::SaveCareer();
 }

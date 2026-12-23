@@ -55,6 +55,7 @@ namespace SecretServiceUI
     static bool g_recoveredFromBackup = false;
     static bool g_logoAttempted = false;
     static bool g_logoLoaded = false;
+    static unsigned int g_logoRetryFrames = 0;
     static CSprite2d g_secretServiceLogo;
     static char g_savePath[512] = {};
     static char g_backupPath[512] = {};
@@ -230,20 +231,47 @@ namespace SecretServiceUI
         g_statusNotice = SaveCareer() ? "APPOINTMENT ACCEPTED - CAREER SAVED" : "CAREER CREATED - SAVE FAILED";
     }
 
+    static bool HasValidPngSignature(const char* path)
+    {
+        FILE* file = fopen(path, "rb");
+        if(!file) return false;
+        const unsigned char signature[8] = {137, 80, 78, 71, 13, 10, 26, 10};
+        unsigned char actual[8] = {};
+        const bool valid = fread(actual, 1, sizeof(actual), file) == sizeof(actual) &&
+                           memcmp(actual, signature, sizeof(signature)) == 0;
+        fclose(file);
+        return valid;
+    }
+
     static void PrepareOfficialLogoFile()
     {
         if(g_logoAttempted || !BuildStoragePaths()) return;
         g_logoAttempted = true;
 
-        if(access(g_logoPath, F_OK) != 0)
+        if(access(g_logoPath, F_OK) == 0)
         {
-            if(aml == NULL || !aml->DownloadFile(LOGO_URL, g_logoPath))
-            {
-                logger->Print(LogP_Warn, "Official Secret Service emblem download failed; will retry next game launch.");
+            if(HasValidPngSignature(g_logoPath))
                 return;
-            }
+            logger->Print(LogP_Warn, "Cached custom emblem is not a valid PNG; removing it.");
+            remove(g_logoPath);
         }
 
+        if(aml == NULL || !aml->DownloadFile(LOGO_URL, g_logoPath))
+        {
+            logger->Print(LogP_Warn, "Custom emblem download did not complete; retrying while the game is running.");
+            g_logoAttempted = false;
+            return;
+        }
+
+        if(!HasValidPngSignature(g_logoPath))
+        {
+            logger->Print(LogP_Warn, "Custom emblem download returned no valid PNG file; retrying.");
+            remove(g_logoPath);
+            g_logoAttempted = false;
+            return;
+        }
+
+        logger->Info("Custom emblem PNG downloaded to: %s", g_logoPath);
     }
 
     // Remove only grey pixels connected to the image border. This keeps
@@ -311,8 +339,15 @@ namespace SecretServiceUI
         if(g_logoLoaded || g_logoPath[0] == 0 || access(g_logoPath, F_OK) != 0)
             return;
 
+        if(!HasValidPngSignature(g_logoPath))
+        {
+            logger->Print(LogP_Warn, "Custom emblem file is missing a valid PNG signature.");
+            remove(g_logoPath);
+            g_logoAttempted = false;
+            return;
+        }
+
         RwImage* image = RtPNGImageRead(g_logoPath);
-        if(!image) image = RwImageRead(g_logoPath);
         if(!image)
         {
             logger->Print(LogP_Error, "Custom emblem could not be decoded. Removing cached file for a fresh download.");
@@ -328,7 +363,12 @@ namespace SecretServiceUI
 
         int width = 0, height = 0, depth = 0, format = 0;
         RwImageFindRasterFormat(image, rwRASTERTYPETEXTURE, &width, &height, &depth, &format);
-        RwRaster* raster = RwRasterCreate(width, height, depth, format);
+        logger->Info("Emblem raster request: %d x %d, depth %d, format %d", width, height, depth, format);
+
+        RwRaster* raster = NULL;
+        if(width > 0 && height > 0 && depth > 0)
+            raster = RwRasterCreate(width, height, depth, format);
+
         if(raster && RwRasterSetFromImage(raster, image))
         {
             RwTexture* texture = RwTextureCreate(raster);
@@ -378,9 +418,9 @@ namespace SecretServiceUI
     {
         if(g_screen == Screen::Recruitment)
         {
-            if(x >= 92.0f && x <= 316.0f && y >= 337.0f && y <= 372.0f)
+            if(x >= 92.0f && x <= 316.0f && y >= 360.0f && y <= 391.0f)
                 return TouchTarget::AcceptAppointment;
-            if(x >= 92.0f && x <= 316.0f && y >= 378.0f && y <= 407.0f)
+            if(x >= 92.0f && x <= 316.0f && y >= 397.0f && y <= 419.0f)
                 return TouchTarget::DeclineAppointment;
             return TouchTarget::None;
         }
@@ -510,6 +550,13 @@ namespace SecretServiceUI
         CFont::PrintString(ScreenUtils::ScaleX(x), ScreenUtils::ScaleY(y), value);
     }
 
+    // The welcome screen uses a 640x448 design canvas. GTA's font API takes
+    // normalized scale, so convert the requested canvas-pixel size consistently.
+    static void DrawTextPx(float x, float y, const char* value, float pixelSize, const CRGBA& color)
+    {
+        DrawText(x, y, value, pixelSize / 40.0f, color);
+    }
+
     static void DrawButton()
     {
         const CRGBA gold(205, 166, 75, 255);
@@ -584,34 +631,47 @@ namespace SecretServiceUI
 
     static void DrawRecruitmentScreen()
     {
-        const CRGBA gold(205, 166, 75, 255);
-        const CRGBA navy(4, 18, 36, 250);
-        const CRGBA blue(10, 43, 82, 255);
+        const CRGBA gold(232, 190, 92, 255);
+        const CRGBA navy(3, 13, 31, 252);
+        const CRGBA blue(9, 45, 91, 255);
+        const CRGBA section(10, 38, 73, 255);
         const CRGBA white(255, 255, 255, 255);
         const CRGBA muted(218, 226, 235, 255);
 
-        DrawRect(70, 38, 338, 410, gold);
-        DrawRect(73, 41, 335, 407, navy);
-        DrawRect(73, 41, 335, 112, blue);
-        DrawRect(80, 47, 122, 106, blue);
-        DrawOfficialLogo(81, 56, 40, 40);
-        DrawText(130, 55, "UNITED STATES", 0.62f, white);
-        DrawText(130, 76, "SECRET SERVICE", 0.72f, white);
-        DrawText(130, 96, "LOS SANTOS DEPARTMENT", 0.48f, gold);
+        // More vertical room and clearly separated content zones.
+        DrawRect(70, 24, 338, 424, gold);
+        DrawRect(73, 27, 335, 421, navy);
 
-        DrawText(92, 126, "WELCOME TO THE", 0.68f, gold);
-        DrawText(92, 148, "SECRET SERVICE", 0.68f, gold);
-        DrawText(92, 179, "Your appointment: Probationary Agent.", 0.58f, white);
-        DrawText(92, 210, "PROTECTIVE DUTIES", 0.59f, gold);
-        DrawText(92, 235, "Presidents, dignitaries and officials.", 0.58f, white);
-        DrawText(92, 267, "FIELD OPERATIONS", 0.59f, gold);
-        DrawText(92, 292, "Escorts, motorcades, site security,", 0.58f, white);
-        DrawText(92, 314, "threat checks and emergency response.", 0.58f, white);
+        // Department masthead.
+        DrawRect(73, 27, 335, 101, blue);
+        DrawRect(80, 34, 122, 94, blue);
+        DrawOfficialLogo(81, 35, 40, 58);
+        DrawTextPx(132, 43, "LOS SANTOS", 24.0f, gold);
+        DrawTextPx(132, 67, "SECRET SERVICE", 32.0f, white);
 
-        DrawRect(92, 337, 316, 372, gold);
-        DrawText(126, 348, "ACCEPT APPOINTMENT", 0.62f, navy);
-        DrawRect(92, 378, 316, 407, blue);
-        DrawText(163, 384, "DECLINE", 0.62f, white);
+        // Main heading: 42 px, deliberately split to avoid clipping.
+        DrawTextPx(91, 111, "WELCOME TO THE", 42.0f, gold);
+        DrawTextPx(91, 151, "SECRET SERVICE", 42.0f, gold);
+
+        // Appointment section.
+        DrawRect(87, 198, 321, 245, section);
+        DrawRect(87, 198, 92, 245, gold);
+        DrawTextPx(102, 203, "YOUR APPOINTMENT", 32.0f, gold);
+        DrawTextPx(102, 224, "PROBATIONARY AGENT", 24.0f, white);
+
+        // Duties section with individually spaced lines (no auto-wrapping).
+        DrawRect(87, 253, 321, 351, section);
+        DrawRect(87, 253, 92, 351, gold);
+        DrawTextPx(102, 257, "YOUR DUTIES", 32.0f, gold);
+        DrawTextPx(102, 286, "Protect leaders and dignitaries.", 24.0f, white);
+        DrawTextPx(102, 309, "Secure sites, escorts and", 24.0f, muted);
+        DrawTextPx(102, 332, "respond to emerging threats.", 24.0f, muted);
+
+        // Large, separated touch targets.
+        DrawRect(92, 360, 316, 391, gold);
+        DrawTextPx(108, 365, "ACCEPT APPOINTMENT", 24.0f, navy);
+        DrawRect(92, 397, 316, 419, blue);
+        DrawTextPx(174, 397, "DECLINE", 24.0f, white);
     }
 
     static const char* RankName(int rank)
@@ -675,6 +735,14 @@ namespace SecretServiceUI
 
     static void OnDrawing()
     {
+        // Retry a failed/late asset download periodically instead of giving up
+        // after the first launch attempt.
+        if(!g_logoLoaded && ++g_logoRetryFrames >= 180)
+        {
+            g_logoRetryFrames = 0;
+            PrepareOfficialLogoFile();
+        }
+
         // RenderWare is ready by the drawing callback; create the logo texture here.
         LoadOfficialLogoTexture();
 

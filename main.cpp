@@ -11,7 +11,7 @@
 #undef Details
 
 // GTA San Andreas Android v2.00 (32-bit), AML 1.3.0+.
-MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.5, Progress)
+MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.6, Progress)
 NEEDGAME(com.rockstargames.gtasa)
 
 BEGIN_DEPLIST()
@@ -38,7 +38,7 @@ namespace SecretServiceUI
     {
         // Reset all alignment state on every draw. GTA's font state is global,
         // so a previous HUD element must not affect the next label.
-        CFont::SetFontStyle(FONT_MENU);
+        CFont::SetFontStyle(FONT_SUBTITLES);
         CFont::SetScale(scale, scale);
         CFont::Details.Get().Color = color;
         CFont::Details.Get().Centre = 0;
@@ -112,31 +112,35 @@ namespace SecretServiceUI
         const CRGBA row(13, 53, 96, 255);
         const CRGBA white(255, 255, 255, 255);
 
-        // Compact near-square command panel: 232 x 232 HUD units.
-        DrawRect(14, 108, 246, 340, gold);
-        DrawRect(17, 111, 243, 337, navy);
+        // Shifted upward and right, still clearly left of screen centre.
+        // Panel bounds: X 82-314, Y 65-297.
+        DrawRect(82, 65, 314, 297, gold);
+        DrawRect(85, 68, 311, 294, navy);
 
-        // Short header with clear title and close control.
-        DrawRect(17, 111, 243, 158, blue);
-        DrawRect(22, 116, 60, 153, navy);
-        DrawSecretServiceInsignia(25, 120);
-        DrawText(66, 120, "SECRET SERVICE", 0.70f, white);
-        DrawText(66, 139, "TACTICAL COMMAND", 0.56f, gold);
+        // Dedicated header band. Title and subtitle cannot overlap menu rows.
+        DrawRect(85, 68, 311, 119, blue);
+        DrawRect(90, 73, 128, 114, navy);
+        DrawSecretServiceInsignia(93, 77);
 
-        DrawRect(211, 116, 237, 153, gold);
-        DrawRect(214, 119, 234, 150, navy);
-        DrawText(220, 125, "X", 0.76f, white);
+        // The title has a reserved text column, separate from the close control.
+        DrawText(135, 81, "SECRET SERVICE", 0.56f, white);
+        DrawText(135, 99, "TACTICAL COMMAND", 0.43f, gold);
 
-        // Four compact command rows, fully inside the panel.
-        DrawRect(25, 166, 235, 202, row);
-        DrawRect(25, 207, 235, 243, row);
-        DrawRect(25, 248, 235, 284, row);
-        DrawRect(25, 289, 235, 325, row);
+        DrawRect(279, 73, 305, 114, gold);
+        DrawRect(282, 76, 302, 111, navy);
+        DrawText(289, 84, "X", 0.62f, white);
 
-        DrawText(34, 178, "PROTECT PRESIDENT", 0.70f, white);
-        DrawText(34, 219, "AGENT COMMANDS", 0.70f, white);
-        DrawText(34, 260, "RADIO COMMUNICATIONS", 0.64f, white);
-        DrawText(34, 301, "CLOSE MENU", 0.70f, white);
+        // Each command occupies its own full-width row with generous separation.
+        DrawRect(93, 127, 303, 163, row);
+        DrawRect(93, 168, 303, 204, row);
+        DrawRect(93, 209, 303, 245, row);
+        DrawRect(93, 250, 303, 286, row);
+
+        // Consistent left alignment and vertically balanced baselines.
+        DrawText(105, 138, "PROTECT PRESIDENT", 0.54f, white);
+        DrawText(105, 179, "AGENT COMMANDS", 0.54f, white);
+        DrawText(105, 220, "RADIO COMMUNICATIONS", 0.43f, white);
+        DrawText(105, 261, "CLOSE MENU", 0.54f, white);
     }
 
     static void OnDrawing()

@@ -8,6 +8,8 @@
 #include <aml-psdk/gta_base/Rect.h>
 #include <aml-psdk/gta_base/RGBA.h>
 
+#undef Details
+
 // GTA San Andreas Android v2.00 (32-bit), AML 1.3.0+.
 MYMOD(net.progressoladeji.secret_service, Secret Service Tactical, 0.2, Progress)
 NEEDGAME(com.rockstargames.gtasa)
@@ -36,7 +38,7 @@ namespace SecretServiceUI
     {
         CFont::SetFontStyle(FONT_GOTHIC);
         CFont::SetScale(scale, scale);
-        CFont::Details().Color = color;
+        CFont::Details.Get().Color = color;
         CFont::SetProportional(1);
         CFont::SetJustify(0);
         CFont::SetBackground(0, 0);

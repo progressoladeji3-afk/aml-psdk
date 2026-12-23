@@ -239,7 +239,7 @@ namespace SecretServiceUI
         }
 
         CTxdStore::PushCurrentTxd();
-        CTxdStore::SetCurrentTxd(txdSlot, NULL);
+        CTxdStore::SetCurrentTxd(txdSlot);
         RwTexDictionary* dictionary = RwTexDictionaryGetCurrent();
         RwTexture* texture = dictionary
             ? RwTexDictionaryFindNamedTexture(dictionary, "ZYL_USSS_LOGO")
@@ -422,7 +422,10 @@ namespace SecretServiceUI
 
     static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color)
     {
-        DrawTextScaled(x, y, value, scale, scale, color);
+        // Legacy-sized controls (floating button, SAVE and X) also receive
+        // the same readability increase as the pixel-sized labels.
+        const float enlargedScale = scale * 1.20f;
+        DrawTextScaled(x, y, value, enlargedScale, enlargedScale, color);
     }
 
     // Shared 640x448 UI typography. GTA font scale is normalized, not literal
@@ -430,7 +433,9 @@ namespace SecretServiceUI
     // overlapping glyphs while retaining a clear 42/32/24 size hierarchy.
     static void DrawTextPx(float x, float y, const char* value, float pixelSize, const CRGBA& color)
     {
-        const float scale = pixelSize / 45.0f;
+        // Larger normalized type scale: the previous 45px divisor made
+        // ordinary 24px labels render too small on common phone displays.
+        const float scale = pixelSize / 36.0f;
         DrawTextScaled(x, y, value, scale, scale, color);
     }
 

@@ -478,6 +478,9 @@ namespace SecretServiceUI
         DrawRect(28, 52, 91, 115, navy);
         DrawRect(30, 54, 89, 113, gold);
         DrawOfficialLogo(32, 56, 55, 55);
+        DrawRect(316, 50, 345, 85, gold);
+        DrawRect(319, 53, 342, 82, navy);
+        DrawTextPx(326, 59, "X", 18.0f, white);
         DrawTextPx(101, 57, "U.S. SECRET SERVICE", 26.0f, white);
         DrawTextPx(103, 83, "PROTECT  -  SERVE  -  DEFEND", 13.0f, goldBright);
         DrawRect(101, 105, 350, 119, goldBright);
@@ -509,19 +512,19 @@ namespace SecretServiceUI
             DrawRect(27, top, 345, top + 37, gold);
             DrawRect(29, top + 2, 343, top + 35, fill);
             DrawRect(33, top + 5, 67, top + 32, navy);
-            DrawTextPx(37, top + 11, icons[i], 12.0f, goldBright);
+            DrawTextPx(36, top + 10, icons[i], 14.0f, goldBright);
             DrawRect(72, top + 5, 74, top + 32, gold);
 
             const bool locked = (i == 2 && g_career.rank < 2) ||
                                 (i == 4 && g_career.rank < 3);
-            DrawTextPx(82, top + 4, labels[i], 16.0f,
+            DrawTextPx(82, top + 3, labels[i], 19.0f,
                        locked ? CRGBA(174, 188, 205, 255) : white);
-            DrawTextPx(82, top + 21, details[i], 11.0f, muted);
+            DrawTextPx(82, top + 21, details[i], 13.0f, muted);
 
             if(locked)
             {
                 DrawRect(293, top + 7, 337, top + 30, navy);
-                DrawTextPx(297, top + 12, i == 2 ? "RANK 2" : "RANK 3", 10.0f, goldBright);
+                DrawTextPx(296, top + 11, i == 2 ? "RANK 2" : "RANK 3", 12.0f, goldBright);
             }
         }
 

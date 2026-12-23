@@ -36,15 +36,23 @@ namespace SecretServiceUI
 
     static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color)
     {
-        // FONT_MENU is clearer and more suitable for a tactical HUD than
-        // the narrow Gothic style used by the first prototype.
+        // Reset all alignment state on every draw. GTA's font state is global,
+        // so a previous HUD element must not affect the next label.
         CFont::SetFontStyle(FONT_MENU);
         CFont::SetScale(scale, scale);
         CFont::Details.Get().Color = color;
+        CFont::Details.Get().Centre = 0;
+        CFont::Details.Get().RightJustify = 0;
+        CFont::Details.Get().Justify = 0;
+        CFont::Details.Get().Background = 0;
+        CFont::Details.Get().BackgroundOutline = 0;
+        CFont::Details.Get().Proportional = 1;
+        CFont::Details.Get().Shadow = 2;
+        CFont::Details.Get().EdgeAmount = 1;
         CFont::SetProportional(1);
         CFont::SetJustify(0);
         CFont::SetBackground(0, 0);
-        CFont::SetEdge(2);
+        CFont::SetEdge(1);
         CFont::SetDropShadowPosition(2);
         CFont::PrintString(ScreenUtils::ScaleX(x), ScreenUtils::ScaleY(y), value);
     }
@@ -92,8 +100,8 @@ namespace SecretServiceUI
         // Logo compartment and two-line label are side-by-side.
         DrawRect(17, 273, 57, 315, navy);
         DrawSecretServiceInsignia(21, 279);
-        DrawText(61, 279, "SECRET", 0.76f, white);
-        DrawText(61, 298, "SERVICE", 0.76f, white);
+        DrawText(62, 280, "SECRET", 0.68f, white);
+        DrawText(62, 299, "SERVICE", 0.68f, white);
     }
 
     static void DrawPanel()
@@ -112,12 +120,12 @@ namespace SecretServiceUI
         DrawRect(17, 111, 243, 158, blue);
         DrawRect(22, 116, 60, 153, navy);
         DrawSecretServiceInsignia(25, 120);
-        DrawText(66, 120, "SECRET SERVICE", 0.82f, white);
-        DrawText(66, 139, "TACTICAL COMMAND", 0.62f, gold);
+        DrawText(66, 120, "SECRET SERVICE", 0.70f, white);
+        DrawText(66, 139, "TACTICAL COMMAND", 0.56f, gold);
 
         DrawRect(211, 116, 237, 153, gold);
         DrawRect(214, 119, 234, 150, navy);
-        DrawText(220, 124, "X", 0.88f, white);
+        DrawText(220, 125, "X", 0.76f, white);
 
         // Four compact command rows, fully inside the panel.
         DrawRect(25, 166, 235, 202, row);
@@ -125,10 +133,10 @@ namespace SecretServiceUI
         DrawRect(25, 248, 235, 284, row);
         DrawRect(25, 289, 235, 325, row);
 
-        DrawText(34, 177, "PROTECT PRESIDENT", 0.78f, white);
-        DrawText(34, 218, "AGENT COMMANDS", 0.78f, white);
-        DrawText(34, 259, "RADIO COMMUNICATIONS", 0.68f, white);
-        DrawText(34, 300, "CLOSE MENU", 0.78f, white);
+        DrawText(34, 178, "PROTECT PRESIDENT", 0.70f, white);
+        DrawText(34, 219, "AGENT COMMANDS", 0.70f, white);
+        DrawText(34, 260, "RADIO COMMUNICATIONS", 0.64f, white);
+        DrawText(34, 301, "CLOSE MENU", 0.70f, white);
     }
 
     static void OnDrawing()

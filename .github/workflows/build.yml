@@ -14,11 +14,11 @@ jobs:
       - name: Checkout plugin project
         uses: actions/checkout@v4
 
-      - name: Checkout AML headers and logger source
+      - name: Checkout pinned AML headers and logger source
         uses: actions/checkout@v4
         with:
           repository: RusJJ/AndroidModLoader
-          ref: main
+          ref: 69451dcf99c00b25a666e40cebf990551bb6d145
           path: aml-src
 
       - name: Set up Android SDK

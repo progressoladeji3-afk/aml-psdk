@@ -5,7 +5,7 @@
 #include <aml-psdk/game_sa/engine/Font.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
 #include <aml-psdk/game_sa/engine/TxdStore.h>
-#include <aml-psdk/renderware/RwTexture.h>
+#include <aml-psdk/renderware/RwTexture.h>\n#include <aml-psdk/renderware/RwRaster.h>
 #include <aml-psdk/game_sa/utils/ScreenUtils.h>
 #include <aml-psdk/gta_base/Rect.h>
 #include <aml-psdk/gta_base/RGBA.h>
@@ -53,7 +53,7 @@ namespace SecretServiceUI
     static bool g_recoveredFromBackup = false;
     static bool g_logoLoaded = false;
     static unsigned int g_logoRetryFrames = 0;
-    static CSprite2d g_secretServiceLogo;
+    static CSprite2d g_secretServiceLogo;\n    static RwRaster* g_secretServiceLogoRaster = NULL;
     static char g_savePath[512] = {};
     static char g_backupPath[512] = {};
     static char g_tempPath[512] = {};
@@ -225,40 +225,71 @@ namespace SecretServiceUI
         g_statusNotice = SaveCareer() ? "APPOINTMENT ACCEPTED - CAREER SAVED" : "CAREER CREATED - SAVE FAILED";
     }
 
-    // Resolve the user's custom emblem from the GTA3.TXD texture dictionary.
+    // Build the original USSS emblem directly from pixel data compiled into
+    // this shared library. No external TXD or stock-game texture replacement.
     static bool LoadDepartmentLogoTexture()
     {
         if(g_logoLoaded && g_secretServiceLogo.m_pTexture)
             return true;
 
-        const int txdSlot = CTxdStore::FindTxdSlot("gta3");
-        if(txdSlot < 0)
+        constexpr int SIZE = 128;
+        RwRaster* raster = RwRasterCreate(
+            SIZE, SIZE, 32, rwRASTERTYPETEXTURE | rwRASTERFORMAT8888);
+        if(!raster)
         {
-            logger->Print(LogP_Warn, "GTA3.TXD slot is not available yet; emblem lookup will retry.");
+            logger->Print(LogP_Warn, "Embedded emblem raster creation failed.");
             return false;
         }
 
-        CTxdStore::PushCurrentTxd();
-        CTxdStore::SetCurrentTxd(txdSlot, NULL);
-        RwTexDictionary* dictionary = RwTexDictionaryGetCurrent();
-        RwTexture* texture = dictionary
-            ? RwTexDictionaryFindNamedTexture(dictionary, "ZYL_USSS_LOGO")
-            : NULL;
-
-        if(texture)
+        RwUInt8* pixels = RwRasterLock(raster, 0, rwRASTERLOCKWRITE);
+        if(!pixels)
         {
-            RwTextureAddRef(texture);
-            g_secretServiceLogo.m_pTexture = texture;
-            g_logoLoaded = true;
+            RwRasterDestroy(raster);
+            logger->Print(LogP_Warn, "Embedded emblem raster lock failed.");
+            return false;
         }
-        CTxdStore::PopCurrentTxd();
 
-        if(g_logoLoaded)
-            logger->Info("Custom emblem ZYL_USSS_LOGO loaded from GTA3.TXD.");
-        else
-            logger->Print(LogP_Warn, "Texture ZYL_USSS_LOGO was not found in GTA3.TXD; verify the imported texture name.");
+        const int stride = RwRasterGetStride(raster);
+        for(int y = 0; y < SIZE; ++y)
+        {
+            for(int x = 0; x < SIZE; ++x)
+            {
+                const float nx = (x - 63.5f) / 58.0f;
+                const float ny = (y - 63.5f) / 58.0f;
+                const float ax = nx < 0.0f ? -nx : nx;
+                const float ay = ny < 0.0f ? -ny : ny;
+                const bool shield = (ay <= 0.62f && ax <= (0.72f - ay * 0.42f)) ||
+                                    (ay > 0.62f && ay <= 0.94f && ax <= (0.46f * (0.94f - ay) / 0.32f));
+                const bool inner = (ay <= 0.56f && ax <= (0.65f - ay * 0.40f)) ||
+                                   (ay > 0.56f && ay <= 0.87f && ax <= (0.41f * (0.87f - ay) / 0.31f));
+                const bool border = shield && !inner;
+                const bool star = (y >= 27 && y <= 53 && x >= 54 && x <= 73 &&
+                    (x == 63 || y == 40 || (y >= 34 && y <= 46 && (x == 58 || x == 68))));
+                const bool bars = y >= 67 && y <= 75 && x >= 42 && x <= 85;
+                const bool bars2 = y >= 82 && y <= 88 && x >= 49 && x <= 78;
+                CRGBA c(0, 0, 0, 0);
+                if(border) c = CRGBA(224, 183, 88, 255);
+                else if(inner) c = CRGBA(7, 29, 58, 255);
+                if(star || bars || bars2) c = CRGBA(235, 199, 116, 255);
+                RwUInt8* p = pixels + y * stride + x * 4;
+                p[0] = c.r; p[1] = c.g; p[2] = c.b; p[3] = c.a;
+            }
+        }
+        RwRasterUnlock(raster);
 
-        return g_logoLoaded;
+        RwTexture* texture = RwTextureCreate(raster);
+        if(!texture)
+        {
+            RwRasterDestroy(raster);
+            logger->Print(LogP_Warn, "Embedded emblem texture creation failed.");
+            return false;
+        }
+
+        RwTextureSetName(texture, "ZYL_USSS_EMBEDDED");
+        g_secretServiceLogo.m_pTexture = texture;
+        g_logoLoaded = true;
+        logger->Info("Original USSS emblem created from pixel data embedded in libUSSS.so.");
+        return true;
     }
 
     static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color);

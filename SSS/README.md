@@ -15,8 +15,10 @@ The only external dependencies are AML, CLEO, SAUtils and BASS. MenuVSL is not u
 
 - Standalone SSS menu state/input core created.
 - Six main career destinations and close behavior defined.
-- Touch input is intended to enter through a CLEO opcode owned by SSS.
-- Native game rendering and the final touch bridge still need to be connected and verified against the exact AML/CLEO/SAUtils versions installed on the target device.
+- Native rendering layer added: RenderWare 2D rectangles plus GTA CFont text calls, resolved at runtime from libGTASA.
+- SAUtils menu-render callback now updates and draws the SSS interface.
+- Touch currently enters through the SSS-owned CLEO opcode and GTA cached-touch coordinates; this bridge still needs an in-game test and may need symbol/API adjustment for the exact game build.
+- Runtime symbol availability, rendering state compatibility, and compilation have not yet been verified on-device.
 - This is not yet a tested installable .so.
 
 The original Danilo source remains archived under DaniloSource/ModPolicia/ for reference and is not included in this module's source list.

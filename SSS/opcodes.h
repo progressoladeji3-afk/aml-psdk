@@ -8,7 +8,7 @@
 #include "menu/Draw.h"
 #include "menu/Menu.h"
 #include "Input.h"
-#include "Mod.h"
+#include "Port/Mod.h"
 
 #define __decl_op(__name, __int)	const char* NAME_##__name = #__name; const uint16_t OP_##__name = __int;
 

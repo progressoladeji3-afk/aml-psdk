@@ -2,13 +2,13 @@
 
 #include <mod/amlmod.h>
 
-#include "../DaniloSource/ModPolicia/Log.h"
+#include "Plugin/Log.h"
 #include "Port/Mod.h"
 #include "opcodes.h"
 
 // Menu-only isolation build: AML + CLEO. Audio, SAUtils, config migration,
 // police gameplay, model loading and police hooks are deliberately excluded.
-MYMOD(com.zylverse.secretservice, SecretService, 1.0.0, ZYL Productions)
+MYMOD(net.zylproductions.secretservicesystem, SecretServiceSystem, 1.0.0, ZYLProductions)
 
 BEGIN_DEPLIST()
     ADD_DEPENDENCY(net.rusjj.aml)
@@ -31,12 +31,12 @@ extern "C" void OnModPreLoad()
         mkdir(path, 0777);
         Log::Open(std::string(path) + "/", "SecretServiceSystem");
     }
-    Log::Level(LOG_BOTH) << "SSS menu-only preload" << std::endl;
+    Log::Level(LOG_BOTH) << "Secret Service System preload" << std::endl;
 }
 
 extern "C" void OnModLoad()
 {
-    Log::Level(LOG_BOTH) << "SSS menu-only load" << std::endl;
+    Log::Level(LOG_BOTH) << "Secret Service System load" << std::endl;
 
     if (!aml)
     {
@@ -68,5 +68,5 @@ extern "C" void OnModLoad()
     __reg_op_func(ADD_SSS_LOG_MESSAGE, ADD_SSS_LOG_MESSAGE);
 
     Mod::Init();
-    Log::Level(LOG_BOTH) << "SSS menu-only load complete" << std::endl;
+    Log::Level(LOG_BOTH) << "Secret Service System menu load complete" << std::endl;
 }

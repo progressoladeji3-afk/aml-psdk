@@ -1,12 +1,20 @@
-# Secret Service System native plugin
+# Secret Service System — menu-only native build
 
-This build now compiles a complete, isolated copy of Danilo1301 Mod Polícia 1.6.2 source from `Plugin/`, rather than the former menu-only wrapper. The source layout, native menu implementation, touch/input handling, update loop, CLEO interface, SAUtils interface, and BASS integration are retained from the 1.6.2 source baseline.
+This build uses Danilo1301's original Mod Polícia 1.6.2 menu engine source:
+- menu/Draw.cpp and Draw.h
+- menu/Menu.cpp and Menu.h
+- menu/Item.cpp and Item.h
+- menu/Window.cpp and Window.h
 
-Build output: `libSSS.so` (ARMv7).
+SSS-specific menu content and career actions live in SSS.cpp. Touch input and the CLEO draw bridge are kept in the SSS project.
 
-Identity/configuration changes in this port:
-- AML mod identity: `net.zylproductions.secretservicesystem`
-- Display/internal mod name: `SecretServiceSystem`
-- Config folder: `SecretServiceSystem`
+The native build intentionally does **not** compile or initialize Danilo's police gameplay modules, police configuration migration, police department, callouts, chase, pullover, ambulance, police vehicle/ped systems, or police audio hooks.
 
-Important: this is the faithful full-source porting baseline. Danilo's police-specific gameplay systems are still present in this baseline and must be converted into Secret Service systems in subsequent feature work. It is not being represented as a completed Secret Service gameplay conversion. Do not install it alongside the original Mod Polícia plugin because both contain the same inherited native systems and hooks.
+AML identity: net.zylproductions.secretservicesystem
+Display name: SecretServiceSystem
+Config/log folder: SecretServiceSystem
+Output library: libSSS.so (armeabi-v7a)
+
+Only AML and CLEO are required for this menu-only stage. SAUtils and BASS are not initialized because this stage has no gameplay/audio features.
+
+Do not install the old full-source test build. Use only the new menu-only artifact after its build succeeds.

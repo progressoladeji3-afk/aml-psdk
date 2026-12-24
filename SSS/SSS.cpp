@@ -1,10 +1,10 @@
 #include "pch.h"
 #include "SSS.h"
-#include "../DaniloSource/ModPolicia/Log.h"
-#include "../DaniloSource/ModPolicia/Input.h"
-#include "../DaniloSource/ModPolicia/menu/Menu.h"
-#include "../DaniloSource/ModPolicia/menu/Draw.h"
-#include "../DaniloSource/ModPolicia/mod/amlmod.h"
+#include "Plugin/Log.h"
+#include "Input.h"
+#include "Plugin/menu/Menu.h"
+#include "Plugin/menu/Draw.h"
+#include "<mod/amlmod.h>"
 
 static bool g_initialized = false;
 static bool g_menuOpen = false;

@@ -4,6 +4,7 @@
 
 #include <mod/logger.h>
 #include <mod/amlmod.h>
+#include "Plugin/Log.h"
 
 #include "menu/Draw.h"
 #include "menu/Menu.h"
@@ -54,6 +55,7 @@ static void GET_SSS_DRAW_ITEM_INFO(__handler_params)
     eDrawInfoType type = (eDrawInfoType)__readParam(handle)->i;
     int id = __readParam(handle)->i;
     auto result = __getPointerToScriptVar(handle);
+    if (!result) return;
 
     char szTemp[256];
     sprintf(szTemp, "GET_SSS_DRAW_ITEM_INFO type=%d, id=%d", type, id);
@@ -72,6 +74,7 @@ static void GET_SSS_DRAW_ITEM_INFO(__handler_params)
         return;
     }
 
+    if (id < 0 || (size_t)id >= Draw::m_DrawItems.size()) { result->i = 0; return; }
     auto item = Draw::m_DrawItems[id];
 
     if (type == eDrawInfoType::TYPE)

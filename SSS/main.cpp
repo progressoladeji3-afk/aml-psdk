@@ -34,7 +34,8 @@ static void CreateTouchWidgets()
             logger->Error("SSS could not allocate all native touch widgets");
             return;
         }
-        g_touchWidgets[i] = g_sautils->CreateWidget(id, 0, 0, 1.0f, nullptr);\n        if (!g_touchWidgets[i])
+        g_touchWidgets[i] = g_sautils->CreateWidget(id, 0, 0, 1.0f, nullptr);
+        if (!g_touchWidgets[i])
         {
             logger->Error("SSS failed to create an invisible touch widget");
             return;

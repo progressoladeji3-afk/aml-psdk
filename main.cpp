@@ -300,6 +300,7 @@ namespace SecretServiceUI
     {
         if(g_logoLoaded && g_secretServiceLogo.m_pTexture)
         {
+            if(g_compactPanelTransform) { x = PanelX(x); y = PanelY(y); width *= g_transformScaleX; height *= g_transformScaleY; }
             CRect rect = ScreenUtils::Scale(CRect(x, y + height, x + width, y));
             g_secretServiceLogo.Draw(rect, CRGBA(255, 255, 255, 255));
         }
@@ -318,45 +319,70 @@ namespace SecretServiceUI
     // Career menu is uniformly scaled into the exact compact footprint marked
     // by the user (HUD canvas coordinates: x=136..246, y=96..365).
     static bool g_compactPanelTransform = false;
-    constexpr float PANEL_SCALE_X = 110.0f / 340.0f;
-    constexpr float PANEL_SCALE_Y = 269.0f / 312.0f;
-    static float PanelX(float x) { return 136.0f + (x - 20.0f) * PANEL_SCALE_X; }
-    static float PanelY(float y) { return 96.0f + (y - 58.0f) * PANEL_SCALE_Y; }
+    static float g_transformLeft = 20.0f, g_transformTop = 58.0f;
+    static float g_transformScaleX = 110.0f / 340.0f;
+    static float g_transformScaleY = 269.0f / 312.0f;
+    static float PanelX(float x) { return 136.0f + (x - g_transformLeft) * g_transformScaleX; }
+    static float PanelY(float y) { return 96.0f + (y - g_transformTop) * g_transformScaleY; }
+    static void SetCompactTransform(float left, float top, float width, float height)
+    {
+        g_transformLeft = left;
+        g_transformTop = top;
+        g_transformScaleX = 110.0f / width;
+        g_transformScaleY = 269.0f / height;
+        SetCompactTransform(20.0f, 58.0f, 340.0f, 312.0f);
+    }
+    static void ClearCompactTransform() { g_compactPanelTransform = false; }
+    static float OriginalPanelX(float x) { return g_transformLeft + (x - 136.0f) / g_transformScaleX; }
+    static float OriginalPanelY(float y) { return g_transformTop + (y - 96.0f) / g_transformScaleY; }
 
 
     static TouchTarget HitTest(float x, float y)
     {
         if(g_screen == Screen::Recruitment)
         {
-            if(x >= 92.0f && x <= 316.0f && y >= 360.0f && y <= 391.0f)
+            const float px = 70.0f + (x - 136.0f) * (268.0f / 110.0f);
+            const float py = 24.0f + (y - 96.0f) * (400.0f / 269.0f);
+            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f &&
+               px >= 92.0f && px <= 316.0f && py >= 360.0f && py <= 391.0f)
                 return TouchTarget::AcceptAppointment;
-            if(x >= 92.0f && x <= 316.0f && y >= 397.0f && y <= 419.0f)
+            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f &&
+               px >= 92.0f && px <= 316.0f && py >= 397.0f && py <= 419.0f)
                 return TouchTarget::DeclineAppointment;
             return TouchTarget::None;
         }
         if(g_screen == Screen::CareerHome)
         {
-            if(x >= 301.0f && x <= 329.0f && y >= 48.0f && y <= 110.0f)
+            const float px = 70.0f + (x - 136.0f) * (268.0f / 110.0f);
+            const float py = 38.0f + (y - 96.0f) * (372.0f / 269.0f);
+            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f &&
+               px >= 301.0f && px <= 329.0f && py >= 48.0f && py <= 110.0f)
                 return TouchTarget::CloseButton;
             if(g_corruptSave) return TouchTarget::None;
-            if(x >= 92.0f && x <= 316.0f && y >= 285.0f && y <= 332.0f)
+            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f &&
+               px >= 92.0f && px <= 316.0f && py >= 285.0f && py <= 332.0f)
                 return TouchTarget::ContinueCareer;
-            if(x >= 92.0f && x <= 316.0f && y >= 341.0f && y <= 388.0f)
+            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f &&
+               px >= 92.0f && px <= 316.0f && py >= 341.0f && py <= 388.0f)
                 return TouchTarget::SaveProgress;
             return TouchTarget::None;
         }
         if(g_screen == Screen::CareerMenu)
         {
-            if(x >= 326.0f && x <= 354.0f && y >= 64.0f && y <= 105.0f)
-                return TouchTarget::CloseButton;
-            if(x >= 31.0f && x <= 360.0f)
+            const float px = 20.0f + (x - 136.0f) * (340.0f / 110.0f);
+            const float py = 58.0f + (y - 96.0f) * (312.0f / 269.0f);
+            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f)
             {
-                if(y >= 128.0f && y <= 163.0f) return TouchTarget::CareerProfile;
-                if(y >= 167.0f && y <= 202.0f) return TouchTarget::ActiveAssignment;
-                if(y >= 206.0f && y <= 241.0f) return TouchTarget::AgentCommands;
-                if(y >= 245.0f && y <= 280.0f) return TouchTarget::RadioDispatch;
-                if(y >= 284.0f && y <= 319.0f) return TouchTarget::DepartmentServices;
-                if(y >= 323.0f && y <= 358.0f) return TouchTarget::CloseMenu;
+                if(px >= 326.0f && px <= 354.0f && py >= 64.0f && py <= 105.0f) return TouchTarget::CloseButton;
+                if(px >= 31.0f && px <= 360.0f)
+                {
+                    if(py >= 128.0f && py <= 163.0f) return TouchTarget::CareerProfile;
+                    if(py >= 167.0f && py <= 202.0f) return TouchTarget::ActiveAssignment;
+                    if(py >= 206.0f && py <= 241.0f) return TouchTarget::AgentCommands;
+                    if(py >= 245.0f && py <= 280.0f) return TouchTarget::RadioDispatch;
+                    if(py >= 284.0f && py <= 319.0f) return TouchTarget::DepartmentServices;
+                    if(py >= 323.0f && py <= 358.0f) return TouchTarget::CloseMenu;
+                }
             }
             return TouchTarget::None;
         }
@@ -469,7 +495,10 @@ namespace SecretServiceUI
         // Legacy-sized controls (floating button, SAVE and X) also receive
         // the same readability increase as the pixel-sized labels.
         const float enlargedScale = scale * 1.20f;
-        DrawTextScaled(x, y, value, enlargedScale, enlargedScale, color);
+        if(g_compactPanelTransform) { x = PanelX(x); y = PanelY(y); }
+        DrawTextScaled(x, y, value,
+                       enlargedScale * (g_compactPanelTransform ? g_transformScaleX : 1.0f),
+                       enlargedScale * (g_compactPanelTransform ? g_transformScaleY : 1.0f), color);
     }
 
     // Shared 640x448 UI typography. GTA font scale is normalized, not literal
@@ -480,7 +509,10 @@ namespace SecretServiceUI
         // Larger normalized type scale: the previous 45px divisor made
         // ordinary 24px labels render too small on common phone displays.
         const float scale = pixelSize / 100.0f;
-        DrawTextScaled(x, y, value, scale, scale, color);
+        if(g_compactPanelTransform) { x = PanelX(x); y = PanelY(y); }
+        DrawTextScaled(x, y, value,
+                       scale * (g_compactPanelTransform ? g_transformScaleX : 1.0f),
+                       scale * (g_compactPanelTransform ? g_transformScaleY : 1.0f), color);
     }
 
     static void DrawButton()
@@ -561,11 +593,12 @@ namespace SecretServiceUI
 
         if(g_statusNotice)
             DrawTextPx(30, 36, g_statusNotice, 24.0f, goldBright);
-        g_compactPanelTransform = false;
+        ClearCompactTransform();
     }
 
     static void DrawRecruitmentScreen()
     {
+        SetCompactTransform(70.0f, 24.0f, 268.0f, 400.0f);
         const CRGBA gold(232, 190, 92, 255);
         const CRGBA navy(3, 13, 31, 252);
         const CRGBA blue(9, 45, 91, 255);
@@ -623,6 +656,7 @@ namespace SecretServiceUI
 
     static void DrawCareerHome()
     {
+        SetCompactTransform(70.0f, 38.0f, 268.0f, 372.0f);
         const CRGBA gold(205, 166, 75, 255);
         const CRGBA navy(4, 18, 36, 250);
         const CRGBA blue(10, 43, 82, 255);
@@ -666,6 +700,7 @@ namespace SecretServiceUI
         DrawTextPx(151, 354, "SAVE PROGRESS", 22.0f, white);
         if(g_statusNotice)
             DrawTextPx(92, 395, g_statusNotice, 17.0f, gold);
+        ClearCompactTransform();
     }
 
     static void OnDrawing()

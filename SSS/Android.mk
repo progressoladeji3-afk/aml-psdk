@@ -5,6 +5,7 @@ LOCAL_CPP_EXTENSION := .cpp .cc
 LOCAL_CPP_FEATURES += exceptions
 LOCAL_MODULE    := SSS
 LOCAL_SRC_FILES := main.cpp \
+    SSS.cpp \
     ../DaniloSource/ModPolicia/json_reader.cpp \
     ../DaniloSource/ModPolicia/json_value.cpp \
     ../DaniloSource/ModPolicia/json_writer.cpp \

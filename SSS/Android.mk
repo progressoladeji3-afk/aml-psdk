@@ -61,6 +61,6 @@ LOCAL_SRC_FILES := main.cpp \
     ../DaniloSource/ModPolicia/systems/Camera.cpp \
     ../DaniloSource/ModPolicia/systems/Base.cpp
 LOCAL_CFLAGS += -O2 -mfloat-abi=softfp -DNDEBUG -std=c++17
-LOCAL_C_INCLUDES += ../DaniloSource/include ../DaniloSource/ModPolicia
+LOCAL_C_INCLUDES += $(LOCAL_PATH)/../DaniloSource/include $(LOCAL_PATH)/../DaniloSource/ModPolicia
 LOCAL_LDLIBS += -llog
 include $(BUILD_SHARED_LIBRARY)

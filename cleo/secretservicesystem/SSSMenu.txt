@@ -110,7 +110,6 @@ if
     0256: player $PLAYER_CHAR defined
 then
     0001: wait 1000 ms
-    00BA: show_text_styled GXT 'SSFXLOAD' time 3000 style 1
     jump @LOOP
 end
 jump @WAIT_FOR_GAME

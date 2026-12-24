@@ -1,4 +1,5 @@
 #include <mod/amlmod.h>
+#include "CleoMenu.h"
 #include <mod/logger.h>
 
 #include <aml-psdk/game_sa/Events.h>
@@ -334,6 +335,30 @@ namespace SecretServiceUI
 
     enum class TouchTarget { None, FloatingButton, CloseButton, AcceptAppointment, DeclineAppointment, ContinueCareer, SaveProgress, CareerProfile, ActiveAssignment, AgentCommands, RadioDispatch, DepartmentServices, CloseMenu };
     static int g_selectedEntry = -1;
+    static int g_careerWindowId = 0;
+    static int g_careerButtonIds[6] = {0,0,0,0,0,0};
+    static const char* g_careerLabels[6] = {
+        "CAREER PROFILE", "ACTIVE ASSIGNMENT", "AGENT COMMANDS",
+        "RADIO & DISPATCH", "DEPARTMENT SERVICES", "CLOSE MENU"
+    };
+    static void BuildCareerMenu()
+    {
+        if(g_careerWindowId) CleoMenu::RemoveWindow(g_careerWindowId);
+        g_careerWindowId = CleoMenu::AddWindow(0, 130.0f, 198.0f, 194.0f);
+        auto* window = CleoMenu::GetWindowById(g_careerWindowId);
+        const float tops[6] = {222,254,286,318,350,382};
+        for(int i=0;i<6;++i)
+        {
+            g_careerButtonIds[i] = CleoMenu::AddButton(i+1,g_careerWindowId,0,0);
+            auto* item = CleoMenu::GetItemById(g_careerButtonIds[i]);
+            if(!item) continue;
+            item->left=136.0f; item->right=318.0f;
+            item->top=tops[i]+2.0f; item->bottom=tops[i]+28.0f;
+            CleoMenu::SetButtonColor(item->id, i==5?150:55, i==5?45:55, i==5?48:55);
+        }
+        (void)window;
+    }
+
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
 
@@ -371,14 +396,18 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerMenu)
         {
-            if(x >= 133.0f && x <= 321.0f)
+            int itemId=0;
+            if(CleoMenu::HitTest(g_careerWindowId,x,y,&itemId))
             {
-                if(y >= 222.0f && y <= 252.0f) return TouchTarget::CareerProfile;
-                if(y >= 254.0f && y <= 284.0f) return TouchTarget::ActiveAssignment;
-                if(y >= 286.0f && y <= 316.0f) return TouchTarget::AgentCommands;
-                if(y >= 318.0f && y <= 348.0f) return TouchTarget::RadioDispatch;
-                if(y >= 350.0f && y <= 380.0f) return TouchTarget::DepartmentServices;
-                if(y >= 382.0f && y <= 412.0f) return TouchTarget::CloseMenu;
+                for(int i=0;i<6;++i) if(g_careerButtonIds[i]==itemId)
+                {
+                    static const TouchTarget targets[6] = {
+                        TouchTarget::CareerProfile, TouchTarget::ActiveAssignment,
+                        TouchTarget::AgentCommands, TouchTarget::RadioDispatch,
+                        TouchTarget::DepartmentServices, TouchTarget::CloseMenu
+                    };
+                    return targets[i];
+                }
             }
             return TouchTarget::None;
         }
@@ -532,50 +561,24 @@ namespace SecretServiceUI
 
     static void DrawPanel()
     {
-        // Secret Service adaptation of the clean Danilo-style menu:
-        // centred charcoal window, grey title strip, broad button rows,
-        // heavy black separators and a red close action.
-        ClearCompactTransform();
-
-        const CRGBA black(0, 0, 0, 255);
-        const CRGBA title(72, 72, 72, 255);
-        const CRGBA button(55, 55, 55, 255);
-        const CRGBA buttonSelected(83, 83, 83, 255);
-        const CRGBA red(244, 91, 96, 255);
-        const CRGBA white(255, 255, 255, 255);
-
-        // Same centred landscape footprint and stacked button treatment
-        // as the reference menu, sized for the six Secret Service actions.
-        DrawRect(130, 198, 324, 416, black);
-        DrawRect(133, 201, 321, 220, title);
-        DrawText(136, 204, "U.S. SECRET SERVICE", 0.62f, white);
-
-        const float top[6] = {222, 254, 286, 318, 350, 382};
-        const char* labels[6] = {
-            "CAREER PROFILE",
-            "ACTIVE ASSIGNMENT",
-            "AGENT COMMANDS",
-            "RADIO & DISPATCH",
-            "DEPARTMENT SERVICES",
-            "CLOSE"
-        };
-
-        for(int i = 0; i < 6; ++i)
+        const CRGBA black(0,0,0,255), title(72,72,72,255);
+        const CRGBA white(255,255,255,255), muted(185,185,185,255);
+        DrawRect(130,198,324,416,black);
+        DrawRect(133,201,321,220,title);
+        DrawText(136,204,"U.S. SECRET SERVICE",0.62f,white);
+        auto* window=CleoMenu::GetWindowById(g_careerWindowId);
+        if(!window) { BuildCareerMenu(); window=CleoMenu::GetWindowById(g_careerWindowId); }
+        if(!window) return;
+        for(int i=0;i<6 && i<(int)window->items.size();++i)
         {
-            const bool closeRow = (i == 5);
-            const CRGBA fill = closeRow ? red :
-                ((g_selectedEntry == i) ? buttonSelected : button);
-            DrawRect(133, top[i], 321, top[i] + 30, black);
-            DrawRect(136, top[i] + 2, 318, top[i] + 28, fill);
-
-            const bool locked = (i == 2 && g_career.rank < 2) ||
-                                (i == 4 && g_career.rank < 3);
-            const CRGBA textColor = locked ? CRGBA(185, 185, 185, 255) : white;
-            DrawText(160, top[i] + 7, labels[i], 0.62f, textColor);
-
-            if(locked)
-                DrawText(278, top[i] + 7, i == 2 ? "RANK 2" : "RANK 3",
-                         0.40f, white);
+            auto* item=window->items[i];
+            const float top=222.0f+i*32.0f;
+            const bool locked=(i==2 && g_career.rank<2)||(i==4 && g_career.rank<3);
+            const CRGBA fill(item->color.r,item->color.g,item->color.b,item->color.a);
+            DrawRect(133,top,321,top+30,black);
+            DrawRect(136,top+2,318,top+28,fill);
+            DrawText(145,top+7,g_careerLabels[i],0.62f,locked?muted:white);
+            if(locked) DrawText(278,top+7,i==2?"RANK 2":"RANK 3",0.40f,white);
         }
     }
 
@@ -767,6 +770,7 @@ extern "C" __attribute__((visibility("default"))) void OnModLoad()
     logger->Info("Secret Service Tactical UI loaded.");
 
     SecretServiceUI::LoadCareer();
+    SecretServiceUI::BuildCareerMenu();
 
     Events::drawingEvent += SecretServiceUI::OnDrawing;
     Events::touchScreenEvent += SecretServiceUI::OnTouch;

@@ -1,4 +1,8 @@
 {$CLEO .csa}
+{$OPCODE 0F20=1,process_secret_service_lib deltaMs %1d%}
+{$OPCODE 0F21=3,%3d% = get_sss_draw_item_info %1d% id %2d%}
+{$OPCODE 0F22=2,send_sss_touch_state %1d% state %2d%}
+{$OPCODE 0F23=1,add_sss_log_message %1d%}
 03A4: script_name 'SSSMenu'
 
 //----------------------------------------------------

@@ -8,7 +8,7 @@
 
 // Menu-only isolation build: AML + CLEO. Audio, SAUtils, config migration,
 // police gameplay, model loading and police hooks are deliberately excluded.
-MYMOD(com.zylverse.secretservicesystem, SecretServiceSystem, 1.6.2, Zylverse)
+MYMOD(com.zylverse.secretservice, SecretService, 1.0.0, ZYL Productions)
 
 BEGIN_DEPLIST()
     ADD_DEPENDENCY(net.rusjj.aml)

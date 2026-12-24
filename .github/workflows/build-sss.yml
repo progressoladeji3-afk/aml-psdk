@@ -8,6 +8,7 @@ on:
       - 'ModPolicia/Log.*'
       - 'ModPolicia/Input.*'
       - 'include/**'
+      - 'cleo/secretservicesystem/**'
       - '.github/workflows/build-sss.yml'
   workflow_dispatch:
 permissions:
@@ -17,11 +18,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: android-actions/setup-android@v3
       - name: Install Android NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "ndk;27.2.12479018"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null
+          "$SDKMANAGER" "ndk;27.2.12479018"
       - name: Build armeabi-v7a library
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"

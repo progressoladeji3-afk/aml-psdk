@@ -1,4 +1,4 @@
-#include "../../DaniloSource/ModPolicia/Mod.h"
+#include "Mod.h"
 #include "../SSS.h"
 
 // Minimal adapter for the original menu engine.

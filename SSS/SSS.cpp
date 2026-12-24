@@ -143,8 +143,11 @@ static void BuildSettings() {
  };
 }
 static void CloseInterface() {
- Menu::RemoveAllWindows();
  Menu::m_MainWindow->visible=false;
+ for(auto* window : Menu::m_Windows) {
+  window->visible=false;
+  window->canBeRemoved=true;
+ }
  g_welcomeWindow=nullptr;
  g_menuOpen=false;
 }
@@ -161,7 +164,7 @@ static void OpenWelcome() {
  g_welcomeWindow->AddText(1711);
  auto* accept=g_welcomeWindow->AddButton(1712);
  accept->onClick=[](){
-  if(g_welcomeWindow){g_welcomeWindow->RemoveThisWindow();g_welcomeWindow=nullptr;}
+  if(g_welcomeWindow){g_welcomeWindow->visible=false;g_welcomeWindow->RemoveThisWindow();g_welcomeWindow=nullptr;}
   Menu::m_MainWindow->visible=true;
  };
  auto* decline=g_welcomeWindow->AddButton(1713,CRGBA(95,35,35,255));

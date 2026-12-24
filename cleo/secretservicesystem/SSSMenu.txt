@@ -353,9 +353,25 @@ return
 //----------------------------------------------------
 
 :FIND_GFX
+if VAR_GxtId == 4
+then
+    VAR_STR_1 = "MPFX4"
+end
+if VAR_GxtId == 5
+then
+    VAR_STR_1 = "MPFX5"
+end
+if VAR_GxtId == 6
+then
+    VAR_STR_1 = "MPFX6"
+end
+if VAR_GxtId == 7
+then
+    VAR_STR_1 = "MPFX7"
+end
 if VAR_GxtId == 22
 then
-    VAR_STR_1 = "SSFX0"
+    VAR_STR_1 = "MPFX22"
 end
 if VAR_GxtId == 1000
 then

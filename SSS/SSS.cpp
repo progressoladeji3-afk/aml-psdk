@@ -30,6 +30,8 @@ static int g_recruitmentTrack=0;
 static int g_careerGrade=0;
 static int g_assignmentType=0;
 
+static void RefreshCareerRank();
+
 static std::string DataFilePath() {
  if(!aml)return std::string();
  const char* root=aml->GetDataPath();

@@ -15,6 +15,13 @@
 
 MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 0.1.0, Zylverse)
 
+BEGIN_DEPLIST()
+    ADD_DEPENDENCY(net.rusjj.aml)
+    ADD_DEPENDENCY(net.rusjj.cleolib)
+    ADD_DEPENDENCY(net.rusjj.gtasa.utils)
+    ADD_DEPENDENCY(net.rusjj.basslib)
+END_DEPLIST()
+
 // ---------------------------------------
 
 // CLEO 2.0.1.5
@@ -269,10 +276,10 @@ extern "C" void OnModLoad()
     
     Log::Level(LOG_LEVEL::LOG_BOTH) << "Registering opcodes..." << std::endl;
 
-    __reg_op_func(PROCESS_MODPOLICIA_LIB, PROCESS_MODPOLICIA_LIB);
-    __reg_op_func(GET_DRAW_ITEM_INFO, GET_DRAW_ITEM_INFO);
-    __reg_op_func(SEND_TOUCH_STATE, SEND_TOUCH_STATE);
-    __reg_op_func(ADD_LOG_MESSAGE, ADD_LOG_MESSAGE);
+    __reg_op_func(PROCESS_SECRET_SERVICE_LIB, PROCESS_SECRET_SERVICE_LIB);
+    __reg_op_func(GET_SSS_DRAW_ITEM_INFO, GET_SSS_DRAW_ITEM_INFO);
+    __reg_op_func(SEND_SSS_TOUCH_STATE, SEND_SSS_TOUCH_STATE);
+    __reg_op_func(ADD_SSS_LOG_MESSAGE, ADD_SSS_LOG_MESSAGE);
     
     ModConfig::DefineVersions();
     ModConfig::ProcessVersionChanges_PreConfigLoad();

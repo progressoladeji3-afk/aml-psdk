@@ -466,7 +466,7 @@ namespace SecretServiceUI
     {
         // Larger normalized type scale: the previous 45px divisor made
         // ordinary 24px labels render too small on common phone displays.
-        const float scale = pixelSize / 72.0f;
+        const float scale = pixelSize / 100.0f;
         DrawTextScaled(x, y, value, scale, scale, color);
     }
 
@@ -655,8 +655,8 @@ namespace SecretServiceUI
 
     static void OnDrawing()
     {
-        // GTA3.TXD can finish loading after the plugin starts.
-        // Resolve immediately, then retry every 180 frames if not available yet.
+        // The embedded emblem texture is created after the RenderWare device is ready.
+        // Retry periodically if the game has not initialized its raster system yet.
         if(!g_logoLoaded)
         {
             if(g_logoRetryFrames == 0 || ++g_logoRetryFrames >= 180)

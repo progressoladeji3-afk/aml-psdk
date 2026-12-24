@@ -28,86 +28,24 @@ MPFX27 ID ~1~
 MPFX28 ###############VAZIO###############
 MPFX29 ShowDebug
 MPFX30 Short description of something
-SSFX0 MAIN CAREER COMMAND
-SSFX1 Recruitment Center
-SSFX2 Career Profile
-SSFX3 Active Assignment
-SSFX4 Department Services
-SSFX5 Training and Qualifications
-SSFX6 System Settings
-SSFX10 Recruitment Center
-SSFX20 Career Profile
-SSFX30 Active Assignment
-SSFX40 Department Services
-SSFX50 Training and Qualifications
-SSFX60 System Settings
-SSFX110 Recruitment status
-SSFX111 Application submitted
-SSFX112 Recruitment track
-SSFX113 Agent / Field
-SSFX114 Technical
-SSFX115 Protection
-SSFX116 Select your preferred track
-SSFX210 Career profile
-SSFX211 Career grade
-SSFX212 Trainee
-SSFX213 Special Agent
-SSFX214 Senior Agent
-SSFX215 Supervisory Agent
-SSFX216 On duty
-SSFX310 Assignment details
-SSFX311 Assignment type
-SSFX312 Protective detail
-SSFX313 Counter-surveillance
-SSFX314 Secure transport
-SSFX315 Assignment active
-SSFX316 Clear assignment
-SSFX410 Department services
-SSFX411 Operations support
-SSFX412 Dispatch services
-SSFX413 Vehicle requests
-SSFX510 Training qualifications
-SSFX511 Firearms qualification
-SSFX512 Advanced driving
-SSFX513 First aid
-SSFX610 System settings
-SSFX611 Status notifications
-SSFX612 Reset career data
-SSFX910 Recruitment application submitted
-SSFX911 Recruitment application withdrawn
-SSFX912 Recruitment track updated
-SSFX920 Career grade updated
-SSFX921 Duty status enabled
-SSFX922 Duty status disabled
-SSFX930 Assignment type updated
-SSFX931 Assignment activated
-SSFX932 Assignment deactivated
-SSFX933 Assignment cleared
-SSFX940 Operations support enabled
-SSFX941 Operations support disabled
-SSFX942 Dispatch services enabled
-SSFX943 Dispatch services disabled
-SSFX944 Vehicle request enabled
-SSFX945 Vehicle request disabled
-SSFX950 Firearms qualification recorded
-SSFX951 Firearms qualification cleared
-SSFX952 Driving qualification recorded
-SSFX953 Driving qualification cleared
-SSFX954 First aid qualification recorded
-SSFX955 First aid qualification cleared
-SSFX960 Status notifications enabled
-SSFX961 Career data reset
 
-SSFX1007 Close Menu
-SSFX1700 WELCOME TO THE SECRET SERVICE
-SSFX1701 SECRET SERVICE
-SSFX1710 Welcome, candidate. Your service begins here.
-SSFX1711 Review the briefing and choose whether to proceed.
-SSFX1712 ACCEPT
-SSFX1713 DECLINE
+SSFX1000 MAIN CAREER COMMAND
+SSFX1001 CAREER PROFILE
+SSFX1002 ACTIVE ASSIGNMENT
+SSFX1003 AGENT COMMANDS
+SSFX1004 RADIO & DISPATCH
+SSFX1005 DEPARTMENT SERVICES
+SSFX1006 CLOSE MENU
 
-SSFX1702 TAP TO OPEN
+SSFX1020 CAREER PROFILE
+SSFX1030 ACTIVE ASSIGNMENT
+SSFX1040 AGENT COMMANDS
+SSFX1050 RADIO & DISPATCH
+SSFX1060 DEPARTMENT SERVICES
 
+SSFX1210 Career profile
+SSFX1211 Career grade: ~1~
+SSFX1216 On duty
 SSFX1217 Career Record
 SSFX1218 SAVE CAREER
 SSFX1220 CAREER RECORD
@@ -116,12 +54,60 @@ SSFX1222 Assignments completed: ~1~
 SSFX1223 Firearms qualification: ~1~
 SSFX1224 Driving qualification: ~1~
 SSFX1225 First aid qualification: ~1~
-SSFX1226 BACK
+
+SSFX1310 Assignment details
+SSFX1311 Assignment type
+SSFX1312 Protective detail
+SSFX1313 Counter-surveillance
+SSFX1314 Secure transport
+SSFX1315 Assignment active
+SSFX1316 Clear assignment
+
+SSFX1410 Department services
+SSFX1411 Operations support
+SSFX1412 Dispatch services
+SSFX1413 Vehicle requests
+
+SSFX1510 Agent command qualifications
+SSFX1511 Firearms qualification
+SSFX1512 Advanced driving
+SSFX1513 First aid
+
+SSFX1611 Status notifications
+SSFX1612 Reset career data
+
+SSFX1700 WELCOME TO THE SECRET SERVICE
+SSFX1701 SECRET SERVICE
+SSFX1702 TAP TO OPEN
 SSFX1703 CLOSE
+SSFX1710 Welcome, candidate. Your service begins here.
+SSFX1712 ACCEPT
+SSFX1713 DECLINE
 SSFX1714 You will protect assigned persons and support
 SSFX1715 secure operations while building a career
 SSFX1716 in the Secret Service.
 SSFX1717 CONTINUE CAREER
+
+SSFX1921 Duty status enabled
+SSFX1922 Duty status disabled
+SSFX1930 Assignment type updated
+SSFX1931 Assignment activated
+SSFX1932 Assignment deactivated
+SSFX1933 Assignment cleared
+SSFX1940 Operations support enabled
+SSFX1941 Operations support disabled
+SSFX1942 Dispatch services enabled
+SSFX1943 Dispatch services disabled
+SSFX1944 Vehicle request enabled
+SSFX1945 Vehicle request disabled
+SSFX1950 Firearms qualification recorded
+SSFX1951 Firearms qualification cleared
+SSFX1952 Driving qualification recorded
+SSFX1953 Driving qualification cleared
+SSFX1954 First aid qualification recorded
+SSFX1955 First aid qualification cleared
+SSFX1960 Status notifications enabled
+SSFX1961 Career data reset
 SSFX1962 Career saved successfully
 SSFX1963 Reset all career progress? This cannot be undone.
 SSFX1964 This department feature is locked. Earn qualifications to advance.

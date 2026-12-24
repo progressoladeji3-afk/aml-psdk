@@ -81,7 +81,7 @@ namespace SSS
         g_renderPrimitive = reinterpret_cast<RenderPrimitiveFn>(Sym(gtaLibrary, "RwIm2DRenderPrimitive"));
         g_renderStateSet = reinterpret_cast<RenderStateSetFn>(Sym(gtaLibrary, "RwRenderStateSet"));
         g_setFontScale = reinterpret_cast<FontScaleFn>(Sym(gtaLibrary, "_ZN5CFont8SetScaleEff"));
-        g_setFontStyle = reinterpret_cast<FontStyleFn>(Sym(gtaLibrary, "_ZN5CFont12SetFontStyleEi"));
+        g_setFontStyle = reinterpret_cast<FontStyleFn>(Sym(gtaLibrary, "_ZN5CFont12SetFontStyleEh"));
         g_setFontColor = reinterpret_cast<FontColorFn>(Sym(gtaLibrary, "_ZN5CFont8SetColorERK5CRGBA"));
         g_setFontJustify = reinterpret_cast<FontJustifyFn>(Sym(gtaLibrary, "_ZN5CFont11SetJustifyEb"));
         g_setFontCentre = reinterpret_cast<FontCentreFn>(Sym(gtaLibrary, "_ZN5CFont9SetCentreEb"));

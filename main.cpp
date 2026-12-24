@@ -371,19 +371,17 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerMenu)
         {
-            if(x >= 112.0f && x <= 330.0f && y >= 82.0f && y <= 358.0f)
+            // Touch zones match the native V5-style panel coordinates.
+            if(x >= 211.0f && x <= 237.0f && y >= 99.0f && y <= 136.0f)
+                return TouchTarget::CloseButton;
+            if(x >= 25.0f && x <= 235.0f)
             {
-                if(x >= 302.0f && x <= 326.0f && y >= 88.0f && y <= 112.0f)
-                    return TouchTarget::CloseButton;
-                if(x >= 120.0f && x <= 322.0f)
-                {
-                    if(y >= 154.0f && y <= 182.0f) return TouchTarget::CareerProfile;
-                    if(y >= 186.0f && y <= 214.0f) return TouchTarget::ActiveAssignment;
-                    if(y >= 218.0f && y <= 246.0f) return TouchTarget::AgentCommands;
-                    if(y >= 250.0f && y <= 278.0f) return TouchTarget::RadioDispatch;
-                    if(y >= 282.0f && y <= 310.0f) return TouchTarget::DepartmentServices;
-                    if(y >= 314.0f && y <= 342.0f) return TouchTarget::CloseMenu;
-                }
+                if(y >= 149.0f && y <= 179.0f) return TouchTarget::CareerProfile;
+                if(y >= 184.0f && y <= 214.0f) return TouchTarget::ActiveAssignment;
+                if(y >= 219.0f && y <= 249.0f) return TouchTarget::AgentCommands;
+                if(y >= 254.0f && y <= 284.0f) return TouchTarget::RadioDispatch;
+                if(y >= 289.0f && y <= 319.0f) return TouchTarget::DepartmentServices;
+                if(y >= 324.0f && y <= 354.0f) return TouchTarget::CloseMenu;
             }
             return TouchTarget::None;
         }
@@ -537,60 +535,61 @@ namespace SecretServiceUI
 
     static void DrawPanel()
     {
-        // Danilo-style native menu composition: title bar and evenly spaced
-        // full-width selectable rows. No non-uniform canvas compression.
+        // V5 native GTA menu drawing style: simple rectangles and native
+        // CFont scale values. Keep the original HUD coordinate system.
         ClearCompactTransform();
 
-        const CRGBA gold(232, 190, 92, 255);
-        const CRGBA goldBright(247, 203, 91, 255);
-        const CRGBA navy(3, 13, 31, 252);
-        const CRGBA blue(9, 45, 91, 255);
-        const CRGBA row(8, 38, 78, 255);
-        const CRGBA rowAlt(10, 48, 94, 255);
-        const CRGBA selected(25, 91, 145, 255);
+        const CRGBA gold(205, 166, 75, 255);
+        const CRGBA navy(4, 18, 36, 250);
+        const CRGBA blue(10, 43, 82, 255);
+        const CRGBA row(13, 53, 96, 255);
+        const CRGBA selected(22, 82, 132, 255);
         const CRGBA white(255, 255, 255, 255);
 
-        DrawRect(112, 82, 330, 358, gold);
-        DrawRect(115, 85, 327, 355, navy);
+        // V5's compact rectangular panel proportions, extended vertically
+        // only enough to accommodate the six required career commands.
+        DrawRect(14, 91, 246, 360, gold);
+        DrawRect(17, 94, 243, 357, navy);
 
-        DrawRect(119, 89, 323, 147, blue);
-        DrawOfficialLogo(123, 94, 46, 48);
-        DrawTextPx(174, 94, "U.S. SECRET", 42.0f, white);
-        DrawTextPx(174, 113, "SERVICE", 42.0f, white);
-        DrawTextPx(174, 132, "CAREER COMMAND", 30.0f, goldBright);
+        // V5 header: emblem compartment, two-line title and close control.
+        DrawRect(17, 94, 243, 141, blue);
+        DrawRect(22, 99, 60, 136, navy);
+        DrawOfficialLogo(25, 101, 32, 33);
+        DrawText(66, 103, "SECRET SERVICE", 0.58f, white);
+        DrawText(66, 122, "CAREER COMMAND", 0.48f, gold);
 
-        const float rowTop[6] = {154, 186, 218, 250, 282, 314};
+        DrawRect(211, 99, 237, 136, gold);
+        DrawRect(214, 102, 234, 133, navy);
+        DrawText(220, 108, "X", 0.63f, white);
+
+        // Six V5-style full-width command rows.
+        const float top[6] = {149, 184, 219, 254, 289, 324};
         const char* labels[6] = {
-            "CAREER PROFILE", "ACTIVE ASSIGNMENT", "AGENT COMMANDS",
-            "RADIO & DISPATCH", "DEPARTMENT SERVICES", "CLOSE MENU"
+            "CAREER PROFILE",
+            "ACTIVE ASSIGNMENT",
+            "AGENT COMMANDS",
+            "RADIO & DISPATCH",
+            "DEPARTMENT SERVICES",
+            "CLOSE MENU"
         };
 
         for(int i = 0; i < 6; ++i)
         {
-            const float top = rowTop[i];
-            const CRGBA& fill = (g_selectedEntry == i) ? selected : ((i % 2) ? rowAlt : row);
-            DrawRect(120, top, 322, top + 28, gold);
-            DrawRect(122, top + 2, 320, top + 26, fill);
-
-            DrawRect(127, top + 5, 148, top + 23, navy);
-            char index[4];
-            snprintf(index, sizeof(index), "%02d", i + 1);
-            DrawTextPx(131, top + 7, index, 25.0f, goldBright);
+            const CRGBA& fill = (g_selectedEntry == i) ? selected : row;
+            DrawRect(25, top[i], 235, top[i] + 30, fill);
 
             const bool locked = (i == 2 && g_career.rank < 2) ||
                                 (i == 4 && g_career.rank < 3);
-            DrawTextPx(157, top + 6, labels[i], 28.0f,
-                       locked ? CRGBA(174, 188, 205, 255) : white);
+            DrawText(34, top[i] + 8, labels[i], 0.56f,
+                     locked ? CRGBA(174, 188, 205, 255) : white);
 
             if(locked)
-            {
-                DrawRect(275, top + 5, 315, top + 23, navy);
-                DrawTextPx(279, top + 7, i == 2 ? "RANK 2" : "RANK 3", 20.0f, goldBright);
-            }
+                DrawText(191, top[i] + 8, i == 2 ? "RANK 2" : "RANK 3",
+                         0.38f, gold);
         }
 
         if(g_statusNotice)
-            DrawTextPx(116, 62, g_statusNotice, 24.0f, goldBright);
+            DrawText(25, 72, g_statusNotice, 0.42f, gold);
     }
 
     static void DrawRecruitmentScreen()

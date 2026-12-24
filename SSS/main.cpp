@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include <mod/amlmod.h>
-#include <mod/logger.h>
 
 #include "../DaniloSource/ModPolicia/Log.h"
 #include "Port/Mod.h"
@@ -31,11 +30,6 @@ extern "C" void OnModPreLoad()
         snprintf(path, sizeof(path), "%s/SecretServiceSystem", aml->GetConfigPath());
         mkdir(path, 0777);
         Log::Open(std::string(path) + "/", "SecretServiceSystem");
-    }
-    if (logger)
-    {
-        logger->SetTag("SecretServiceSystem");
-        logger->Info("Menu-only preload");
     }
     Log::Level(LOG_BOTH) << "SSS menu-only preload" << std::endl;
 }

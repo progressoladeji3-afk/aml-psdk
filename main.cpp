@@ -371,17 +371,14 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerMenu)
         {
-            // Touch zones match the native V5-style panel coordinates.
-            if(x >= 211.0f && x <= 237.0f && y >= 99.0f && y <= 136.0f)
-                return TouchTarget::CloseButton;
-            if(x >= 25.0f && x <= 235.0f)
+            if(x >= 133.0f && x <= 321.0f)
             {
-                if(y >= 149.0f && y <= 179.0f) return TouchTarget::CareerProfile;
-                if(y >= 184.0f && y <= 214.0f) return TouchTarget::ActiveAssignment;
-                if(y >= 219.0f && y <= 249.0f) return TouchTarget::AgentCommands;
-                if(y >= 254.0f && y <= 284.0f) return TouchTarget::RadioDispatch;
-                if(y >= 289.0f && y <= 319.0f) return TouchTarget::DepartmentServices;
-                if(y >= 324.0f && y <= 354.0f) return TouchTarget::CloseMenu;
+                if(y >= 222.0f && y <= 252.0f) return TouchTarget::CareerProfile;
+                if(y >= 254.0f && y <= 284.0f) return TouchTarget::ActiveAssignment;
+                if(y >= 286.0f && y <= 316.0f) return TouchTarget::AgentCommands;
+                if(y >= 318.0f && y <= 348.0f) return TouchTarget::RadioDispatch;
+                if(y >= 350.0f && y <= 380.0f) return TouchTarget::DepartmentServices;
+                if(y >= 382.0f && y <= 412.0f) return TouchTarget::CloseMenu;
             }
             return TouchTarget::None;
         }
@@ -535,61 +532,51 @@ namespace SecretServiceUI
 
     static void DrawPanel()
     {
-        // V5 native GTA menu drawing style: simple rectangles and native
-        // CFont scale values. Keep the original HUD coordinate system.
+        // Secret Service adaptation of the clean Danilo-style menu:
+        // centred charcoal window, grey title strip, broad button rows,
+        // heavy black separators and a red close action.
         ClearCompactTransform();
 
-        const CRGBA gold(205, 166, 75, 255);
-        const CRGBA navy(4, 18, 36, 250);
-        const CRGBA blue(10, 43, 82, 255);
-        const CRGBA row(13, 53, 96, 255);
-        const CRGBA selected(22, 82, 132, 255);
+        const CRGBA black(0, 0, 0, 255);
+        const CRGBA title(72, 72, 72, 255);
+        const CRGBA button(55, 55, 55, 255);
+        const CRGBA buttonSelected(83, 83, 83, 255);
+        const CRGBA red(244, 91, 96, 255);
         const CRGBA white(255, 255, 255, 255);
 
-        // V5's compact rectangular panel proportions, extended vertically
-        // only enough to accommodate the six required career commands.
-        DrawRect(14, 91, 246, 360, gold);
-        DrawRect(17, 94, 243, 357, navy);
+        // Same centred landscape footprint and stacked button treatment
+        // as the reference menu, sized for the six Secret Service actions.
+        DrawRect(130, 198, 324, 416, black);
+        DrawRect(133, 201, 321, 220, title);
+        DrawText(136, 204, "U.S. SECRET SERVICE", 0.62f, white);
 
-        // V5 header: emblem compartment, two-line title and close control.
-        DrawRect(17, 94, 243, 141, blue);
-        DrawRect(22, 99, 60, 136, navy);
-        DrawOfficialLogo(25, 101, 32, 33);
-        DrawText(66, 103, "SECRET SERVICE", 0.58f, white);
-        DrawText(66, 122, "CAREER COMMAND", 0.48f, gold);
-
-        DrawRect(211, 99, 237, 136, gold);
-        DrawRect(214, 102, 234, 133, navy);
-        DrawText(220, 108, "X", 0.63f, white);
-
-        // Six V5-style full-width command rows.
-        const float top[6] = {149, 184, 219, 254, 289, 324};
+        const float top[6] = {222, 254, 286, 318, 350, 382};
         const char* labels[6] = {
             "CAREER PROFILE",
             "ACTIVE ASSIGNMENT",
             "AGENT COMMANDS",
             "RADIO & DISPATCH",
             "DEPARTMENT SERVICES",
-            "CLOSE MENU"
+            "CLOSE"
         };
 
         for(int i = 0; i < 6; ++i)
         {
-            const CRGBA& fill = (g_selectedEntry == i) ? selected : row;
-            DrawRect(25, top[i], 235, top[i] + 30, fill);
+            const bool closeRow = (i == 5);
+            const CRGBA fill = closeRow ? red :
+                ((g_selectedEntry == i) ? buttonSelected : button);
+            DrawRect(133, top[i], 321, top[i] + 30, black);
+            DrawRect(136, top[i] + 2, 318, top[i] + 28, fill);
 
             const bool locked = (i == 2 && g_career.rank < 2) ||
                                 (i == 4 && g_career.rank < 3);
-            DrawText(34, top[i] + 8, labels[i], 0.56f,
-                     locked ? CRGBA(174, 188, 205, 255) : white);
+            const CRGBA textColor = locked ? CRGBA(185, 185, 185, 255) : white;
+            DrawText(160, top[i] + 7, labels[i], 0.62f, textColor);
 
             if(locked)
-                DrawText(191, top[i] + 8, i == 2 ? "RANK 2" : "RANK 3",
-                         0.38f, gold);
+                DrawText(278, top[i] + 7, i == 2 ? "RANK 2" : "RANK 3",
+                         0.40f, white);
         }
-
-        if(g_statusNotice)
-            DrawText(25, 72, g_statusNotice, 0.42f, gold);
     }
 
     static void DrawRecruitmentScreen()

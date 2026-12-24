@@ -2,8 +2,8 @@
 #include "SSS.h"
 #include "Log.h"
 #include "Input.h"
-#include "../ModPolicia/menu/Menu.h"
-#include "../ModPolicia/menu/Draw.h"
+#include "../DaniloSource/ModPolicia/menu/Menu.h"
+#include "../DaniloSource/ModPolicia/menu/Draw.h"
 static bool g_initialized=false;
 static Window* AddPage(int title) {
  Window* page=Menu::AddWindow(title,Menu::m_MainWindow);

@@ -1,5 +1,5 @@
 #include "pch.h"
-#include "../ModPolicia/Log.h"
+#include "../DaniloSource/ModPolicia/Log.h"
 std::fstream Log::logfile;
 std::fstream Log::updateFile;
 bool Log::deepLogEnabled = false;

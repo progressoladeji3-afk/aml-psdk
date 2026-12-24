@@ -1,5 +1,6 @@
 #include "Mod.h"
 #include "../../SSS/SSS.h"
+#include "../../SSS/SSS.h"
 
 #include "menu/Draw.h"
 #include "menu/Menu.h"

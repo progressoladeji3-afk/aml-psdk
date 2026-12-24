@@ -46,17 +46,7 @@ void Input::Update(float dt)
 
 CVector2D Input::GetScreenSize()
 {
-    // The game symbols are optional on unsupported game builds.
-    // Keep the drawing loop alive instead of calling a null function pointer.
-    if (!ScreenGetWidth || !ScreenGetHeight)
-        return { 1030.0f, 448.0f };
-
-    const int width = ScreenGetWidth();
-    const int height = ScreenGetHeight();
-    if (width <= 0 || height <= 0)
-        return { 1030.0f, 448.0f };
-
-    return { (float)width, (float)height };
+    return { (float)ScreenGetWidth(), (float)ScreenGetHeight() };
 }
 
 CVector2D Input::GetGTAScreenSize()
@@ -66,20 +56,13 @@ CVector2D Input::GetGTAScreenSize()
 
 CVector2D Input::GetTouchPos()
 {
-    // Touch coordinates are only used for hit-testing. If the game build
-    // does not expose the cached touch vector, return an off-screen point.
-    // Rendering must continue even when touch input is unavailable.
-    if (!m_vecCachedPos)
-        return { -10000.0f, -10000.0f };
-
-    const auto gtaScreenSize = GetGTAScreenSize();
-    const auto screenSize = GetScreenSize();
-    if (screenSize.x <= 0.0f || screenSize.y <= 0.0f)
-        return { -10000.0f, -10000.0f };
+    auto orgPos = m_vecCachedPos;
+    auto gtaScreenSize = GetGTAScreenSize();
+    auto screenSize = GetScreenSize();
 
     return {
-        m_vecCachedPos->x / (screenSize.x / gtaScreenSize.x),
-        m_vecCachedPos->y / (screenSize.y / gtaScreenSize.y)
+        orgPos->x / (screenSize.x / gtaScreenSize.x),
+        orgPos->y / (screenSize.y / gtaScreenSize.y)
     };
 }
 

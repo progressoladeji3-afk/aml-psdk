@@ -5,7 +5,8 @@
 #include <aml-psdk/game_sa/engine/Font.h>
 #include <aml-psdk/game_sa/engine/Sprite2d.h>
 #include <aml-psdk/game_sa/engine/TxdStore.h>
-#include <aml-psdk/renderware/RwTexture.h>\n#include <aml-psdk/renderware/RwRaster.h>
+#include <aml-psdk/renderware/RwTexture.h>
+#include <aml-psdk/renderware/RwRaster.h>
 #include <aml-psdk/game_sa/utils/ScreenUtils.h>
 #include <aml-psdk/gta_base/Rect.h>
 #include <aml-psdk/gta_base/RGBA.h>
@@ -53,7 +54,8 @@ namespace SecretServiceUI
     static bool g_recoveredFromBackup = false;
     static bool g_logoLoaded = false;
     static unsigned int g_logoRetryFrames = 0;
-    static CSprite2d g_secretServiceLogo;\n    static RwRaster* g_secretServiceLogoRaster = NULL;
+    static CSprite2d g_secretServiceLogo;
+    static RwRaster* g_secretServiceLogoRaster = NULL;
     static char g_savePath[512] = {};
     static char g_backupPath[512] = {};
     static char g_tempPath[512] = {};

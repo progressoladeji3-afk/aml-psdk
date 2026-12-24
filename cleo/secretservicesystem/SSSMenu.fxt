@@ -3,7 +3,7 @@ MPFX2 ~1~, ~1~
 MPFX3 ~1~, ~1~, ~1~
 MPFX4 <
 MPFX5 >
-MPFX6 Secret Service System v1.6.2 (by ~y~Zylverse~w~)
+MPFX6 Secret Service v1.0.0 | ~y~ZYL Productions~w~
 MPFX7 Fechar
 MPFX8 Voltar
 MPFX9 Editar posicao
@@ -97,3 +97,11 @@ SSFX954 ~First aid qualification recorded~
 SSFX955 ~First aid qualification cleared~
 SSFX960 ~Status notifications enabled~
 SSFX961 ~Career data reset~
+
+SSFX1007 ~Close Menu~
+SSFX1700 ~WELCOME TO THE SECRET SERVICE~
+SSFX1701 ~SECRET SERVICE~
+SSFX1710 ~Welcome, candidate. Your service begins here.~
+SSFX1711 ~Review the briefing and choose whether to proceed.~
+SSFX1712 ~ACCEPT~
+SSFX1713 ~DECLINE~

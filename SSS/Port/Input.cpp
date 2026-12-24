@@ -13,6 +13,8 @@ extern CVector2D *m_vecCachedPos;
 
 extern int (*ScreenGetWidth)();
 extern int (*ScreenGetHeight)();
+struct SSSScreenSize { unsigned int w; unsigned int h; };
+extern SSSScreenSize* g_sssWindowSize;
 
 void Input::Update(float dt)
 {
@@ -38,6 +40,10 @@ void Input::Update(float dt)
 
 CVector2D Input::GetScreenSize()
 {
+    // Prefer GTA's own viewport dimensions. These are the same dimensions CLEO
+    // uses when converting Android touch events into game coordinates.
+    if (g_sssWindowSize && g_sssWindowSize->w > 0 && g_sssWindowSize->h > 0)
+        return { (float)g_sssWindowSize->w, (float)g_sssWindowSize->h };
     if (!ScreenGetWidth || !ScreenGetHeight) return { 1030.0f, 448.0f };
     const int width = ScreenGetWidth();
     const int height = ScreenGetHeight();

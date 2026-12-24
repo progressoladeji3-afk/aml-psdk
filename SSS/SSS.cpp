@@ -4,7 +4,7 @@
 #include "Input.h"
 #include "Plugin/menu/Menu.h"
 #include "Plugin/menu/Draw.h"
-#include "<mod/amlmod.h>"
+#include <mod/amlmod.h>
 
 static bool g_initialized = false;
 static bool g_menuOpen = false;

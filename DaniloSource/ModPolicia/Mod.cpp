@@ -1,4 +1,5 @@
 #include "Mod.h"
+#include "../../SSS/SSS.h"
 
 #include "menu/Draw.h"
 #include "menu/Menu.h"
@@ -233,6 +234,7 @@ void Mod::Update(int dt)
 
 void Mod::Init()
 {
+    SSS::Init();
     InventoryItems::Init();
     Ambulance::Init();
     PoliceDepartment::Init();

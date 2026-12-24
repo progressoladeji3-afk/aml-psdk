@@ -19,7 +19,7 @@ LOCAL_SRC_FILES := main.cpp \
     ../DaniloSource/ModPolicia/menu/Menu.cpp \
     ../DaniloSource/ModPolicia/menu/Item.cpp \
     ../DaniloSource/ModPolicia/menu/Window.cpp \
-    ../DaniloSource/ModPolicia/Input.cpp \
+    Port/Input.cpp \
     ../DaniloSource/ModPolicia/windows/WindowTest.cpp \
     ../DaniloSource/ModPolicia/CleoFunctions.cpp \
     ../DaniloSource/ModPolicia/Widgets.cpp \

@@ -89,7 +89,11 @@ static void BuildRecruitment() {
 }
 static void BuildCareerRecord() {
  Window* p=AddPage(1220);
- p->AddText(1221);p->AddText(1222);p->AddText(1223);p->AddText(1224);p->AddText(1225);
+ auto* rec1=p->AddText(1221);rec1->text->num1=g_careerGrade+1;
+ auto* rec2=p->AddText(1222);rec2->text->num1=g_assignmentsCompleted;
+ auto* rec3=p->AddText(1223);rec3->text->num1=g_firearmsQualified?1:0;
+ auto* rec4=p->AddText(1224);rec4->text->num1=g_drivingQualified?1:0;
+ auto* rec5=p->AddText(1225);rec5->text->num1=g_firstAidQualified?1:0;
 }
 static void BuildCareer() {
  Window* p=AddPage(1020);
@@ -128,11 +132,15 @@ static void BuildTraining() {
  Window* p=AddPage(1050);
  p->AddText(1510);
  auto* firearms=p->AddCheckbox(1511,&g_firearmsQualified);
- firearms->onValueChange=[](){Notify(g_firearmsQualified?1950:1951);SaveCareerData();};
+ firearms->onValueChange=[](){RefreshCareerRank();Notify(g_firearmsQualified?1950:1951);SaveCareerData();};
  auto* driving=p->AddCheckbox(1512,&g_drivingQualified);
- driving->onValueChange=[](){Notify(g_drivingQualified?1952:1953);SaveCareerData();};
+ driving->onValueChange=[](){RefreshCareerRank();Notify(g_drivingQualified?1952:1953);SaveCareerData();};
  auto* firstAid=p->AddCheckbox(1513,&g_firstAidQualified);
- firstAid->onValueChange=[](){Notify(g_firstAidQualified?1954:1955);SaveCareerData();};
+ firstAid->onValueChange=[](){RefreshCareerRank();Notify(g_firstAidQualified?1954:1955);SaveCareerData();};
+}
+static void RefreshCareerRank() {
+ int qualifications=(g_firearmsQualified?1:0)+(g_drivingQualified?1:0)+(g_firstAidQualified?1:0);
+ g_careerGrade=std::min(3,qualifications);
 }
 static bool RankAllows(int rank) { return g_careerGrade>=rank; }
 static void ResetCareer() {
@@ -148,7 +156,7 @@ static void BuildSettings() {
  auto* alerts=p->AddCheckbox(1611,&g_statusAlerts);
  alerts->onValueChange=[](){if(g_statusAlerts)Notify(1960);SaveCareerData();};
  auto* reset=p->AddButton(1612);
- reset->onClick=[](){Menu::AddConfirmWindow(nullptr,1963,[](){ResetCareer();},[](){});};
+ reset->onClick=[](){Menu::AddConfirmWindow(Menu::m_MainWindow,1963,[](){ResetCareer();},[](){});};
 }
 static void CloseInterface() {
  Menu::m_MainWindow->visible=false;
@@ -172,6 +180,8 @@ static void OpenWelcome() {
  g_welcomeWindow->AddText(1714);
  g_welcomeWindow->AddText(1715);
  g_welcomeWindow->AddText(1716);
+ auto* welcomeClose=g_welcomeWindow->AddButton(1703,CRGBA(95,35,35,255));
+ welcomeClose->onClick=[](){CloseInterface();};
  if(g_applicationSubmitted) {
   auto* resume=g_welcomeWindow->AddButton(1717);
   resume->onClick=[](){if(g_welcomeWindow){g_welcomeWindow->visible=false;g_welcomeWindow->RemoveThisWindow();g_welcomeWindow=nullptr;}Menu::m_MainWindow->visible=true;};

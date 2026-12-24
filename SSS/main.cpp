@@ -6,6 +6,8 @@
 #include "../ModPolicia/menu/Menu.h"
 #include "../ModPolicia/menu/eDrawInfoType.h"
 #include "../ModPolicia/mod/amlmod.h"
+#include "../include/ibass.h"
+#include "../include/isautils.h"
 MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 0.1.0, Zylverse)
 BEGIN_DEPLIST()
  ADD_DEPENDENCY(net.rusjj.aml)
@@ -13,50 +15,47 @@ BEGIN_DEPLIST()
  ADD_DEPENDENCY(net.rusjj.gtasa.utils)
  ADD_DEPENDENCY(net.rusjj.bass)
 END_DEPLIST()
-cleo_ifs_t* g_cleo = nullptr;
-CVector2D* m_vecCachedPos = nullptr;
-int (*ScreenGetWidth)() = nullptr;
-int (*ScreenGetHeight)() = nullptr;
-static void OpProcess(void* h,uint32_t*,uint16_t,const char*) {
- int dt=SSS_READ(h)->i; SSS::Update(dt);
-}
-static void OpDraw(void* h,uint32_t*,uint16_t,const char*) {
- int type=SSS_READ(h)->i; int id=SSS_READ(h)->i; auto out=SSS_VAR(h);
- if(!out) return;
+cleo_ifs_t* g_cleo=nullptr;
+ISAUtils* g_sautils=nullptr;
+IBASS* g_bass=nullptr;
+CVector2D* m_vecCachedPos=nullptr;
+int (*ScreenGetWidth)()=nullptr;
+int (*ScreenGetHeight)()=nullptr;
+static void OpProcess(void* h,uint32_t*,uint16_t,const char*){int dt=SSS_READ(h)->i;SSS::Update(dt);}
+static void OpDraw(void* h,uint32_t*,uint16_t,const char*){
+ int type=SSS_READ(h)->i;int id=SSS_READ(h)->i;auto out=SSS_VAR(h);if(!out)return;
  if(type==AMOUNT_OF_DRAWITEMS){out->i=(int)Draw::m_DrawItems.size();return;}
  if(type==MENU_OFFSET_X){out->f=Menu::m_MenuOffset.x;return;}
- if(id<0 || (size_t)id>=Draw::m_DrawItems.size()){out->i=0;return;}
- auto* d=Draw::m_DrawItems[id]; if(!d){out->i=0;return;}
+ if(id<0||(size_t)id>=Draw::m_DrawItems.size()){out->i=0;return;}
+ auto*d=Draw::m_DrawItems[id];if(!d){out->i=0;return;}
  switch((eDrawInfoType)type){
- case TYPE: out->i=(int)d->type;break;
- case POS_X: out->f=d->pos.x+d->size.x/2.0f;break;
- case POS_Y: out->f=d->pos.y+d->size.y/2.0f;break;
- case SIZE_X: out->f=d->size.x;break; case SIZE_Y: out->f=d->size.y;break;
- case COLOR_R: out->i=d->color.r;break; case COLOR_G: out->i=d->color.g;break;
- case COLOR_B: out->i=d->color.b;break; case COLOR_A: out->i=d->color.a;break;
- case GXT_ID: out->i=d->gxtId;break; case NUM_1: out->i=d->num1;break;
- case NUM_2: out->i=d->num2;break; case ALIGN: out->i=(int)d->textAlign;break;
- case SPRITE_ID: out->i=d->spriteId;break; default: out->i=0;break;
+ case TYPE:out->i=(int)d->type;break;case POS_X:out->f=d->pos.x+d->size.x/2.0f;break;
+ case POS_Y:out->f=d->pos.y+d->size.y/2.0f;break;case SIZE_X:out->f=d->size.x;break;
+ case SIZE_Y:out->f=d->size.y;break;case COLOR_R:out->i=d->color.r;break;
+ case COLOR_G:out->i=d->color.g;break;case COLOR_B:out->i=d->color.b;break;
+ case COLOR_A:out->i=d->color.a;break;case GXT_ID:out->i=d->gxtId;break;
+ case NUM_1:out->i=d->num1;break;case NUM_2:out->i=d->num2;break;
+ case ALIGN:out->i=(int)d->textAlign;break;case SPRITE_ID:out->i=d->spriteId;break;
+ default:out->i=0;break;
  }
 }
-static void OpTouch(void* h,uint32_t*,uint16_t,const char*) {
- int id=SSS_READ(h)->i; int state=SSS_READ(h)->i; Input::SetTouchState(id,state==1);
-}
-static void OpLog(void* h,uint32_t*,uint16_t,const char*) { (void)SSS_READ(h)->i; }
-extern "C" void OnModLoad() {
+static void OpTouch(void*h,uint32_t*,uint16_t,const char*){int id=SSS_READ(h)->i;int state=SSS_READ(h)->i;Input::SetTouchState(id,state==1);}
+static void OpLog(void*h,uint32_t*,uint16_t,const char*){(void)SSS_READ(h)->i;}
+extern "C" void OnModLoad(){
  g_cleo=(cleo_ifs_t*)GetInterface("CLEO");
- if(!g_cleo){ if(aml) aml->ShowToast(true,"SSS: CLEO interface unavailable"); return; }
- g_cleo->RegisterOpcode(SSS_PROCESS,OpProcess); g_cleo->RegisterOpcodeFunction("PROCESS_SECRET_SERVICE_LIB",OpProcess);
- g_cleo->RegisterOpcode(SSS_GET_DRAW,OpDraw); g_cleo->RegisterOpcodeFunction("GET_SSS_DRAW_ITEM_INFO",OpDraw);
- g_cleo->RegisterOpcode(SSS_TOUCH,OpTouch); g_cleo->RegisterOpcodeFunction("SEND_SSS_TOUCH_STATE",OpTouch);
- g_cleo->RegisterOpcode(SSS_LOG,OpLog); g_cleo->RegisterOpcodeFunction("ADD_SSS_LOG_MESSAGE",OpLog);
- void* game=aml ? aml->GetLibHandle("libGTASA.so") : nullptr;
+ g_sautils=(ISAUtils*)GetInterface("SAUtils");
+ g_bass=(IBASS*)GetInterface("BASS");
+ if(!g_cleo){if(aml)aml->ShowToast(true,"SSS: CLEO interface unavailable");return;}
+ g_cleo->RegisterOpcode(SSS_PROCESS,OpProcess);g_cleo->RegisterOpcodeFunction("PROCESS_SECRET_SERVICE_LIB",OpProcess);
+ g_cleo->RegisterOpcode(SSS_GET_DRAW,OpDraw);g_cleo->RegisterOpcodeFunction("GET_SSS_DRAW_ITEM_INFO",OpDraw);
+ g_cleo->RegisterOpcode(SSS_TOUCH,OpTouch);g_cleo->RegisterOpcodeFunction("SEND_SSS_TOUCH_STATE",OpTouch);
+ g_cleo->RegisterOpcode(SSS_LOG,OpLog);g_cleo->RegisterOpcodeFunction("ADD_SSS_LOG_MESSAGE",OpLog);
+ void*game=aml?aml->GetLibHandle("libGTASA.so"):nullptr;
  if(game){
   m_vecCachedPos=(CVector2D*)aml->GetSym(game,"_ZN15CTouchInterface14m_vecCachedPosE");
   ScreenGetWidth=(int(*)())aml->GetSym(game,"_Z17OS_ScreenGetWidthv");
   ScreenGetHeight=(int(*)())aml->GetSym(game,"_Z18OS_ScreenGetHeightv");
  }
- SSS::Init();
- if(aml) aml->ShowToast(false,"Secret Service System loaded");
+ SSS::Init();if(aml)aml->ShowToast(false,"Secret Service System loaded");
 }
-extern "C" void OnModUnload() {}
+extern "C" void OnModUnload(){}

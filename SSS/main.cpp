@@ -40,8 +40,8 @@ static void SSS_SEND_TOUCH(void* script, uint32_t*, uint16_t, const char*)
 static void SSS_RENDER(void*)
 {
     if (g_screenWidth && g_screenHeight)
-        SSS::GetMenu().SetScreen(static_cast<float>(g_screenWidth()) * 1030.0f / 1030.0f,
-                                 static_cast<float>(g_screenHeight()) * 448.0f / 448.0f);
+        SSS::SetRenderScreen(g_screenWidth(), g_screenHeight());
+    SSS::GetMenu().SetScreen(1030.0f, 448.0f);
     SSS::GetMenu().Update();
     SSS::DrawMenu();
 }

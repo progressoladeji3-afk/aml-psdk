@@ -89,7 +89,7 @@ jobs:
           2. Copy libSSS.so into the AML mods directory.
           3. Copy the contents of package/cleo/sa/ into /storage/emulated/0/cleo/sa/ (the CLEO Android GTA SA script folder). Keep SSSMenu.csa and SSSMenu.fxt together in that same folder.
           4. SSSMenu.txt is the editable source; the game loads SSSMenu.csa.
-          The FXT file must be alongside the CSA in the same CLEO game folder so all menu labels and the startup confirmation resolve.
+          The FXT file must be alongside the CSA in the same CLEO game folder so all menu labels resolve.
           This package contains an ARMv7 native library and a compiled Android CLEO script.
           The package is not an APK. In-game compatibility and touch/rendering still require device testing.
           Some career, recruitment and assignment options currently save profile data only; they do not yet trigger full game-world actions.

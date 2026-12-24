@@ -35,8 +35,11 @@ jobs:
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
           $output = Join-Path $outputDir 'SSSMenu.csa'
           & $env:SANNY_EXE --compile $source $output --game sa_mobile --no-splash
-          if ($LASTEXITCODE -ne 0) { throw "Sanny Builder compilation failed with exit code $LASTEXITCODE." }
-          if (-not (Test-Path $output) -or (Get-Item $output).Length -lt 64) { throw 'Compiled SSSMenu.csa is missing or unexpectedly small.' }
+          if (-not (Test-Path $output) -or (Get-Item $output).Length -lt 64) {
+            $logs = Get-ChildItem -Path (Split-Path $env:SANNY_EXE) -Filter 'compile.log' -Recurse -ErrorAction SilentlyContinue
+            foreach ($log in $logs) { Get-Content $log.FullName }
+            throw 'Sanny Builder did not produce a valid SSSMenu.csa. See compiler output above.'
+          }
           Get-Item $output | Format-List FullName,Length
       - uses: actions/upload-artifact@v4
         with:

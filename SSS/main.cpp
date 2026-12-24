@@ -4,7 +4,7 @@
 #include <mod/logger.h>
 #include <mod/config.h>
 
-#include "Log.h"
+#include "../DaniloSource/ModPolicia/Log.h"
 #include "Mod.h"
 #include "ModConfig.h"
 #include "SoundSystem.h"

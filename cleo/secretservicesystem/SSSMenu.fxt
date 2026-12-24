@@ -105,3 +105,6 @@ SSFX1710 ~Welcome, candidate. Your service begins here.~
 SSFX1711 ~Review the briefing and choose whether to proceed.~
 SSFX1712 ~ACCEPT~
 SSFX1713 ~DECLINE~
+
+SSFXLOAD ~SECRET SERVICE LOADED SUCCESSFULLY~
+SSFX1702 ~TAP TO OPEN~

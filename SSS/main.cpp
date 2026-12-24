@@ -5,9 +5,9 @@
 #include "../ModPolicia/menu/Draw.h"
 #include "../ModPolicia/menu/Menu.h"
 #include "../ModPolicia/menu/eDrawInfoType.h"
-#include "../ModPolicia/mod/amlmod.h"
-#include "../include/ibass.h"
-#include "../include/isautils.h"
+#include "mod/amlmod.h"
+#include "ibass.h"
+#include "isautils.h"
 MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 0.1.0, Zylverse)
 BEGIN_DEPLIST()
  ADD_DEPENDENCY(net.rusjj.aml)

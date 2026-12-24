@@ -14,4 +14,4 @@
 #include <vector>
 #include <dlfcn.h>
 #include <sys/stat.h>
-#include "../include/SimpleGTA.h"
+#include "SimpleGTA.h"

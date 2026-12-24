@@ -1,6 +1,6 @@
 #pragma once
 #include <map>
-#include "../include/SimpleGTA.h"
+#include "SimpleGTA.h"
 struct TouchData { bool isPressed = false; int timePressed = 0; };
 class Input {
 public:

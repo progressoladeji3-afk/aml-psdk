@@ -1,6 +1,6 @@
 #pragma once
 #include <cstdint>
-#include "../include/cleo.h"
+#include "cleo.h"
 #include "SSS.h"
 #include "Input.h"
 extern cleo_ifs_t* g_cleo;

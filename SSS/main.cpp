@@ -13,7 +13,7 @@ BEGIN_DEPLIST()
  ADD_DEPENDENCY(net.rusjj.aml)
  ADD_DEPENDENCY(net.rusjj.cleolib)
  ADD_DEPENDENCY(net.rusjj.gtasa.utils)
- ADD_DEPENDENCY(net.rusjj.bass)
+ ADD_DEPENDENCY(net.rusjj.basslib)
 END_DEPLIST()
 cleo_ifs_t* g_cleo=nullptr;
 ISAUtils* g_sautils=nullptr;

@@ -204,10 +204,14 @@ void SSS::Init() {
 void SSS::Update(int dt) {
  if(!g_initialized)Init();
  if(dt<0)dt=0;
- if(dt>100)dt=100;
- for(auto* item:Draw::m_DrawItems)delete item;
- Draw::m_DrawItems.clear();
- Input::Update((float)dt);
+ if(dt>60)dt=60;
+ while(Draw::m_DrawItems.size()>0) {
+  auto* item=Draw::m_DrawItems[0];
+  Draw::m_DrawItems.erase(Draw::m_DrawItems.begin());
+  delete item;
+ }
+ // Follow Danilo's frame order: update menu and process press edges first,
+ // then advance Input so the press/release flags are cleared/set for next frame.
  Menu::Update(dt);
  if(!g_menuOpen && Input::hasTouchBeenPressedThisFrame &&
     Input::IsPointInsideRect(Input::GetTouchPos(),g_floatingPos,g_floatingSize)) {
@@ -221,5 +225,6 @@ void SSS::Update(int dt) {
   Draw::DrawGxtText(1702,0,0,{g_floatingPos.x+g_floatingSize.x/2.0f,g_floatingPos.y+36.0f},
     CRGBA(232,232,232,255),eTextAlign::ALIGN_CENTER);
  }
+ Input::Update((float)dt);
 }
 bool SSS::IsInitialized(){return g_initialized;}

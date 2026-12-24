@@ -315,6 +315,14 @@ namespace SecretServiceUI
     static int g_selectedEntry = -1;
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
+    // Career menu is uniformly scaled into the exact compact footprint marked
+    // by the user (HUD canvas coordinates: x=136..246, y=96..365).
+    static bool g_compactPanelTransform = false;
+    constexpr float PANEL_SCALE_X = 110.0f / 340.0f;
+    constexpr float PANEL_SCALE_Y = 269.0f / 312.0f;
+    static float PanelX(float x) { return 136.0f + (x - 20.0f) * PANEL_SCALE_X; }
+    static float PanelY(float y) { return 96.0f + (y - 58.0f) * PANEL_SCALE_Y; }
+
 
     static TouchTarget HitTest(float x, float y)
     {
@@ -420,6 +428,11 @@ namespace SecretServiceUI
 
     static void DrawRect(float left, float top, float right, float bottom, const CRGBA& color)
     {
+        if(g_compactPanelTransform)
+        {
+            left = PanelX(left); right = PanelX(right);
+            top = PanelY(top); bottom = PanelY(bottom);
+        }
         CRect rect = ScreenUtils::Scale(CRect(left, bottom, right, top));
         CSprite2d::DrawRect(rect, color);
     }
@@ -491,6 +504,7 @@ namespace SecretServiceUI
 
     static void DrawPanel()
     {
+        g_compactPanelTransform = true;
         const CRGBA gold(232, 190, 92, 255);
         const CRGBA goldBright(247, 203, 91, 255);
         const CRGBA navy(3, 13, 31, 252);
@@ -547,6 +561,7 @@ namespace SecretServiceUI
 
         if(g_statusNotice)
             DrawTextPx(30, 36, g_statusNotice, 24.0f, goldBright);
+        g_compactPanelTransform = false;
     }
 
     static void DrawRecruitmentScreen()

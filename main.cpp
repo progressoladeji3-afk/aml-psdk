@@ -294,6 +294,26 @@ namespace SecretServiceUI
         return true;
     }
 
+    // Career menu is uniformly scaled into the exact compact footprint marked
+    // by the user (HUD canvas coordinates: x=136..246, y=96..365).
+    static bool g_compactPanelTransform = false;
+    static float g_transformLeft = 20.0f, g_transformTop = 58.0f;
+    static float g_transformScaleX = 110.0f / 340.0f;
+    static float g_transformScaleY = 269.0f / 312.0f;
+    static float PanelX(float x) { return 136.0f + (x - g_transformLeft) * g_transformScaleX; }
+    static float PanelY(float y) { return 96.0f + (y - g_transformTop) * g_transformScaleY; }
+    static void SetCompactTransform(float left, float top, float width, float height)
+    {
+        g_transformLeft = left;
+        g_transformTop = top;
+        g_transformScaleX = 110.0f / width;
+        g_transformScaleY = 269.0f / height;
+        g_compactPanelTransform = true;
+    }
+    static void ClearCompactTransform() { g_compactPanelTransform = false; }
+    static float OriginalPanelX(float x) { return g_transformLeft + (x - 136.0f) / g_transformScaleX; }
+    static float OriginalPanelY(float y) { return g_transformTop + (y - 96.0f) / g_transformScaleY; }
+
     static void DrawText(float x, float y, const char* value, float scale, const CRGBA& color);
 
     static void DrawOfficialLogo(float x, float y, float width, float height)
@@ -316,25 +336,7 @@ namespace SecretServiceUI
     static int g_selectedEntry = -1;
     static TouchTarget g_pressedTarget = TouchTarget::None;
     static bool g_sawTouchDown = false;
-    // Career menu is uniformly scaled into the exact compact footprint marked
-    // by the user (HUD canvas coordinates: x=136..246, y=96..365).
-    static bool g_compactPanelTransform = false;
-    static float g_transformLeft = 20.0f, g_transformTop = 58.0f;
-    static float g_transformScaleX = 110.0f / 340.0f;
-    static float g_transformScaleY = 269.0f / 312.0f;
-    static float PanelX(float x) { return 136.0f + (x - g_transformLeft) * g_transformScaleX; }
-    static float PanelY(float y) { return 96.0f + (y - g_transformTop) * g_transformScaleY; }
-    static void SetCompactTransform(float left, float top, float width, float height)
-    {
-        g_transformLeft = left;
-        g_transformTop = top;
-        g_transformScaleX = 110.0f / width;
-        g_transformScaleY = 269.0f / height;
-        SetCompactTransform(20.0f, 58.0f, 340.0f, 312.0f);
-    }
-    static void ClearCompactTransform() { g_compactPanelTransform = false; }
-    static float OriginalPanelX(float x) { return g_transformLeft + (x - 136.0f) / g_transformScaleX; }
-    static float OriginalPanelY(float y) { return g_transformTop + (y - 96.0f) / g_transformScaleY; }
+
 
 
     static TouchTarget HitTest(float x, float y)

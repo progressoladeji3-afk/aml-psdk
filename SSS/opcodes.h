@@ -1,12 +1,173 @@
-#pragma once
-#include <cstdint>
+#include <stdint.h>
+
 #include "cleo.h"
-#include "SSS.h"
+
+#include <mod/logger.h>
+
+#include "menu/Draw.h"
+#include "menu/Menu.h"
 #include "Input.h"
-extern cleo_ifs_t* g_cleo;
-#define SSS_PROCESS 0x0F20
-#define SSS_GET_DRAW 0x0F21
-#define SSS_TOUCH 0x0F22
-#define SSS_LOG 0x0F23
-#define SSS_READ(h) reinterpret_cast<cleo_ifs_t::data_t*>(g_cleo->ReadParam(h))
-#define SSS_VAR(h) reinterpret_cast<cleo_ifs_t::data_t*>(g_cleo->GetPointerToScriptVar(h))
+#include "Mod.h"
+
+#define __decl_op(__name, __int)	const char* NAME_##__name = #__name; const uint16_t OP_##__name = __int;
+
+#define __handler_params 			void *handle, uint32_t *ip, uint16_t opcode, const char *name
+
+// Size of array
+#define sizeofA(__aVar)  ((int)(sizeof(__aVar)/sizeof(__aVar[0])))
+
+#define __reg_opcode				cleo->RegisterOpcode
+
+#define __reg_func					cleo->RegisterOpcodeFunction
+
+#define __op_name_match(x) 			opcode == OP_##x || strcmp(name, NAME_##x) == 0
+
+#define __reg_op_func(x, h) 		__reg_opcode(OP_##x, h); __reg_func(NAME_##x, h);
+
+#define __readParam(handle)         reinterpret_cast<cleo_ifs_t::data_t*>(cleo->ReadParam(handle))
+#define __getPointerToScriptVar(handle)         reinterpret_cast<cleo_ifs_t::data_t*>(cleo->GetPointerToScriptVar(handle))
+
+extern cleo_ifs_t* cleo;
+
+__decl_op(PROCESS_SECRET_SERVICE_LIB, 0x0F20); // 0F20=1,process_modpolicia_lib deltaMs %1d%
+__decl_op(GET_SSS_DRAW_ITEM_INFO, 0x0F21); // 0F21=3,%3g% = get_draw_item_info %1d% id %2d%
+__decl_op(SEND_SSS_TOUCH_STATE, 0x0F22); //0F22=2,send_touch_state %1d% state %2d%
+__decl_op(ADD_SSS_LOG_MESSAGE, 0x0F23); //0F23=1,add_log_message %1d%
+
+static void PROCESS_SECRET_SERVICE_LIB(__handler_params)
+{
+    int dt = __readParam(handle)->i;
+    
+    //Log::file << "PROCESS_MENU_VSL_LIB dt=" << dt << std::endl;
+    //logger->Info("PROCESS_MENU_VSL_LIB dt=%d", dt);
+
+    Mod::Update(dt);
+}
+
+static void GET_SSS_DRAW_ITEM_INFO(__handler_params)
+{
+    eDrawInfoType type = (eDrawInfoType)__readParam(handle)->i;
+    int id = __readParam(handle)->i;
+    auto result = __getPointerToScriptVar(handle);
+
+    char szTemp[256];
+    sprintf(szTemp, "GET_SSS_DRAW_ITEM_INFO type=%d, id=%d", type, id);
+    //Log::file << szTemp << std::endl;
+
+    if (type == eDrawInfoType::AMOUNT_OF_DRAWITEMS)
+    {
+        result->i = Draw::m_DrawItems.size();
+        return;
+    }
+
+    if (type == eDrawInfoType::MENU_OFFSET_X)
+    {
+        //Log::file << "MENU_OFFSET_X " << Menu::m_MenuOffset.x << std::endl;
+        result->f = Menu::m_MenuOffset.x;
+        return;
+    }
+
+    auto item = Draw::m_DrawItems[id];
+
+    if (type == eDrawInfoType::TYPE)
+    {
+        result->i = (int)item->type;
+        return;
+    }
+
+    if (type == eDrawInfoType::POS_X)
+    {
+        result->f = item->pos.x + item->size.x / 2.0f; //add, so it draw centered
+        return;
+    }
+
+    if (type == eDrawInfoType::POS_Y)
+    {
+        result->f = item->pos.y + item->size.y / 2.0f; //add, so it draw centered
+        return;
+    }
+
+    if (type == eDrawInfoType::SIZE_X) 
+    {
+        result->f = item->size.x;
+        return;
+    }
+
+    if (type == eDrawInfoType::SIZE_Y)
+    {
+        result->f = item->size.y;
+        return;
+    }
+
+    if (type == eDrawInfoType::COLOR_R) 
+    {
+        result->i = item->color.r;
+        return;
+    }
+
+    if (type == eDrawInfoType::COLOR_G)
+    {
+        result->i = item->color.g;
+        return;
+    }
+
+    if (type == eDrawInfoType::COLOR_B)
+    {
+        result->i = item->color.b;
+        return;
+    }
+
+    if (type == eDrawInfoType::COLOR_A)
+    {
+        result->i = item->color.a;
+        return;
+    }
+
+    if (type == eDrawInfoType::GXT_ID)
+    {
+        result->i = item->gxtId;
+        return;
+    }
+
+    if (type == eDrawInfoType::NUM_1)
+    {
+        result->i = item->num1;
+        return;
+    }
+
+    if (type == eDrawInfoType::NUM_2)
+    {
+        result->i = item->num2;
+    }
+
+    if (type == eDrawInfoType::ALIGN)
+    {
+        result->i = (int)item->textAlign;
+        return;
+    }
+
+    if (type == eDrawInfoType::SPRITE_ID)
+    {
+        result->i = item->spriteId;
+        return;
+    }
+}
+
+static void SEND_SSS_TOUCH_STATE(__handler_params)
+{
+    int touchId = __readParam(handle)->i;
+    int state = __readParam(handle)->i;
+
+    char szTemp[256];
+    sprintf(szTemp, "SEND_SSS_TOUCH_STATE touchId=%d state=%d", touchId, state);
+    //Log::file << szTemp << std::endl;
+
+    Input::SetTouchState(touchId, state == 1);
+}
+
+static void ADD_SSS_LOG_MESSAGE(__handler_params)
+{
+    int num = __readParam(handle)->i;
+    
+    Log::Level(LOG_LEVEL::LOG_UPDATE) << "Log: CLEO " << num << std::endl;
+}

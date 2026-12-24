@@ -10,13 +10,12 @@ namespace
     struct Im2DVertex
     {
         float x, y, z, rhw;
-        float u, v;
         uint32_t color;
+        float u, v;
     };
 
     using RenderPrimitiveFn = int (*)(int, Im2DVertex*, int);
-    using RenderStateSetFn = int (*)(int, void*);
-    using FontScaleFn = void (*)(float, float);
+        using FontScaleFn = void (*)(float, float);
     using FontStyleFn = void (*)(int);
     using FontColorFn = void (*)(const void*);
     using FontJustifyFn = void (*)(bool);
@@ -24,7 +23,6 @@ namespace
     using FontPrintFn = void (*)(float, float, const char*);
 
     RenderPrimitiveFn g_renderPrimitive = nullptr;
-    RenderStateSetFn g_renderStateSet = nullptr;
     FontScaleFn g_setFontScale = nullptr;
     FontStyleFn g_setFontStyle = nullptr;
     FontColorFn g_setFontColor = nullptr;
@@ -79,7 +77,6 @@ namespace SSS
     void InitializeRenderer(void* gtaLibrary)
     {
         g_renderPrimitive = reinterpret_cast<RenderPrimitiveFn>(Sym(gtaLibrary, "RwIm2DRenderPrimitive"));
-        g_renderStateSet = reinterpret_cast<RenderStateSetFn>(Sym(gtaLibrary, "RwRenderStateSet"));
         g_setFontScale = reinterpret_cast<FontScaleFn>(Sym(gtaLibrary, "_ZN5CFont8SetScaleEff"));
         g_setFontStyle = reinterpret_cast<FontStyleFn>(Sym(gtaLibrary, "_ZN5CFont12SetFontStyleEh"));
         g_setFontColor = reinterpret_cast<FontColorFn>(Sym(gtaLibrary, "_ZN5CFont8SetColorERK5CRGBA"));
@@ -87,11 +84,6 @@ namespace SSS
         g_setFontCentre = reinterpret_cast<FontCentreFn>(Sym(gtaLibrary, "_ZN5CFont9SetCentreEb"));
         g_printString = reinterpret_cast<FontPrintFn>(Sym(gtaLibrary, "_ZN5CFont11PrintStringEffPKc"));
 
-        if (g_renderStateSet)
-        {
-            g_renderStateSet(1, nullptr); // no texture raster
-            g_renderStateSet(9, reinterpret_cast<void*>(1)); // vertex alpha enabled
-        }
     }
 
     void DrawMenu()

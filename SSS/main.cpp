@@ -39,7 +39,6 @@ IBASS* BASS = NULL;
 static CSoundSystem soundsysLocal;
 CSoundSystem* soundsys = &soundsysLocal;
 
-#include "ModPolicia.h"
 
 // ---------------------------------------
 
@@ -117,7 +116,7 @@ extern "C" void OnModPreLoad()
     ModConfig::MakePaths();
 
     char logPath[512];
-	sprintf(logPath, "%s/modPolicia/", aml->GetConfigPath());
+	sprintf(logPath, "%s/SecretServiceSystem/", aml->GetConfigPath());
     Log::Open(logPath, "SecretServiceSystem");
 
     Log::Level(LOG_LEVEL::LOG_BOTH) << "Preload()" << std::endl;
@@ -127,9 +126,6 @@ extern "C" void OnModPreLoad()
 
     logger->Info("Preload");
 
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "Registering interface 'ModPolicia'..." << std::endl;
-
-    RegisterInterface("SecretServiceSystem", modPolicia);
 
     Log::Level(LOG_LEVEL::LOG_BOTH) << "Preload() END" << std::endl;
 }
@@ -146,18 +142,20 @@ extern "C" void OnModLoad()
     //Patterns::m_TimeBetweenPatterns = cfgTimeBetweenPatterns->GetInt();
     //Mod::CoronaFixFPS = (eCoronaFixFPS)cfgCoronaFpsFix->GetInt();
 
-    cfg->Bind("Author", "", "About")->SetString("Danilo1301"); cfg->ClearLast();
+    cfg->Bind("Author", "", "About")->SetString("Zylverse"); cfg->ClearLast();
     cfg->Bind("Discord", "", "About")->SetString("https://discord.gg/mkCDRf4zJA"); cfg->ClearLast();
-    cfg->Bind("GitHub", "", "About")->SetString("https://github.com/Danilo1301/GTASA_libModPolicia"); cfg->ClearLast();
+    cfg->Bind("Project", "", "About")->SetString("Secret Service System"); cfg->ClearLast();
     cfg->Save();
 
-    //CLEO
+    // CLEO is required for the SSS opcode bridge.
     Log::Level(LOG_LEVEL::LOG_BOTH) << "Loading CLEO..." << std::endl;
     cleo = (cleo_ifs_t*)GetInterface("CLEO");
-    if (cleo)
+    if (!cleo)
     {
-        Log::Level(LOG_LEVEL::LOG_BOTH) << "CLEO loaded" << std::endl;
+        Log::Level(LOG_LEVEL::LOG_BOTH) << "CLEO interface unavailable; aborting SSS startup safely." << std::endl;
+        return;
     }
+    Log::Level(LOG_LEVEL::LOG_BOTH) << "CLEO loaded" << std::endl;
 
     //SAUtils
     Log::Level(LOG_LEVEL::LOG_BOTH) << "Loading SAUtils..." << std::endl;
@@ -224,56 +222,44 @@ extern "C" void OnModLoad()
 
     //
     
-    //void* hGTASA = aml->GetLibHandle("libGTASA.so"); crashes the game
+    // Resolve only symbols required by SSS menu/input.
     void* hGTASA = dlopen("libGTASA.so", RTLD_LAZY);
-    uintptr_t gameAddr = (uintptr_t)(cleo->GetMainLibraryLoadAddress());
-
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "hGTASA: " << hGTASA << std::endl;
-
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "Getting Syms 1..." << std::endl;
-
-    SET_TO(camera, cleo->GetMainLibrarySymbol("TheCamera"));
-    SET_TO(userPaused, cleo->GetMainLibrarySymbol("_ZN6CTimer11m_UserPauseE"));
-    SET_TO(codePaused, cleo->GetMainLibrarySymbol("_ZN6CTimer11m_CodePauseE"));
-
-    if((uintptr_t)camera == gameAddr + 0x951FA8) nGameLoaded = 0; // SA 2.00
-    else if((uintptr_t)camera == gameAddr + 0x595420) nGameLoaded = 1; // VC 1.09
-    else
+    if (!hGTASA)
     {
-        Log::Level(LOG_LEVEL::LOG_BOTH) << "The loaded game is not GTA:SA v2.00 or GTA:VC v1.09. Aborting..." << std::endl;
+        Log::Level(LOG_LEVEL::LOG_BOTH) << "libGTASA.so unavailable; aborting SSS startup safely." << std::endl;
         return;
     }
 
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "Getting Syms 2..." << std::endl;
+    uintptr_t gameAddr = (uintptr_t)cleo->GetMainLibraryLoadAddress();
+    if (!gameAddr)
+    {
+        Log::Level(LOG_LEVEL::LOG_BOTH) << "Invalid game base address; aborting SSS startup safely." << std::endl;
+        return;
+    }
+
+    SET_TO(camera, cleo->GetMainLibrarySymbol("TheCamera"));
+    if (!camera)
+    {
+        Log::Level(LOG_LEVEL::LOG_BOTH) << "TheCamera symbol unavailable; aborting SSS startup safely." << std::endl;
+        return;
+    }
+
+    if ((uintptr_t)camera == gameAddr + 0x951FA8) nGameLoaded = 0;
+    else if ((uintptr_t)camera == gameAddr + 0x595420) nGameLoaded = 1;
+    else
+    {
+        Log::Level(LOG_LEVEL::LOG_BOTH) << "Unsupported game executable; SSS requires GTA SA 2.00." << std::endl;
+        return;
+    }
 
     SET_TO(m_vecCachedPos, aml->GetSym(hGTASA, "_ZN15CTouchInterface14m_vecCachedPosE"));
-    SET_TO(pVehiclePool, aml->GetSym(hGTASA, "_ZN6CPools15ms_pVehiclePoolE"));
-    SET_TO(pPedPool, aml->GetSym(hGTASA, "_ZN6CPools11ms_pPedPoolE"));
-
     SET_TO(ScreenGetWidth, aml->GetSym(hGTASA, "_Z17OS_ScreenGetWidthv"));
     SET_TO(ScreenGetHeight, aml->GetSym(hGTASA, "_Z18OS_ScreenGetHeightv"));
-    SET_TO(GetVehicleRef, aml->GetSym(hGTASA, "_ZN6CPools13GetVehicleRefEP8CVehicle"));
-    SET_TO(GetVehicleFromRef, aml->GetSym(hGTASA, "_ZN6CPools10GetVehicleEi"));
-    SET_TO(GetPedRef, aml->GetSym(hGTASA, "_ZN6CPools9GetPedRefEP4CPed"));
-    SET_TO(GetPedFromRef, aml->GetSym(hGTASA, "_ZN6CPools6GetPedEi"));
 
-    SET_TO(RpClumpForAllAtomics, aml->GetSym(hGTASA, "_Z20RpClumpForAllAtomicsP7RpClumpPFP8RpAtomicS2_PvES3_"));
-    SET_TO(RpGeometryForAllMaterials, aml->GetSym(hGTASA, "_Z25RpGeometryForAllMaterialsP10RpGeometryPFP10RpMaterialS2_PvES3_"));
-    
-    
+    Log::Level(LOG_LEVEL::LOG_BOTH) << "Touch position symbol: " << (void*)m_vecCachedPos << std::endl;
+    Log::Level(LOG_LEVEL::LOG_BOTH) << "Screen width symbol: " << (void*)ScreenGetWidth << std::endl;
+    Log::Level(LOG_LEVEL::LOG_BOTH) << "Screen height symbol: " << (void*)ScreenGetHeight << std::endl;
 
-    HOOKPLT(UpdateGameLogic, gameAddr + 0x66FE58);
-
-    //
-    
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "vecCachedPos: x " << m_vecCachedPos->x << ", y " << m_vecCachedPos->y << std::endl;
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "pVehiclePool: " << pVehiclePool << std::endl;
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "pPedPool: " << pPedPool << std::endl;
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "ScreenGetWidth: " << ScreenGetWidth() << std::endl;
-    Log::Level(LOG_LEVEL::LOG_BOTH) << "ScreenGetHeight: " << ScreenGetHeight() << std::endl;
-
-    //
-    
     Log::Level(LOG_LEVEL::LOG_BOTH) << "Registering opcodes..." << std::endl;
 
     __reg_op_func(PROCESS_SECRET_SERVICE_LIB, PROCESS_SECRET_SERVICE_LIB);

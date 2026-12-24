@@ -27,6 +27,10 @@ jobs:
         run: |
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
           "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=SSS/Android.mk NDK_APPLICATION_MK=SSS/Application.mk NDK_OUT=build/obj NDK_LIBS_OUT=build/libs
+      - name: Verify native library
+        run: |
+          test -s build/libs/armeabi-v7a/libSSS.so
+          llvm-readelf -h build/libs/armeabi-v7a/libSSS.so | grep -E 'Class:.*ELF32|Machine:.*ARM'
       - name: Assemble development package
         run: |
           mkdir -p package/cleo/secretservicesystem

@@ -4,12 +4,12 @@
 #include <mod/logger.h>
 
 #include "../DaniloSource/ModPolicia/Log.h"
-#include "../DaniloSource/ModPolicia/Mod.h"
+#include "Port/Mod.h"
 #include "opcodes.h"
 
 // Menu-only isolation build: AML + CLEO. Audio, SAUtils, config migration,
 // police gameplay, model loading and police hooks are deliberately excluded.
-MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 1.6.2, Zylverse)
+MYMOD(com.zylverse.secretservicesystem, SecretServiceSystem, 1.6.2, Zylverse)
 
 BEGIN_DEPLIST()
     ADD_DEPENDENCY(net.rusjj.aml)

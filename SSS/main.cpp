@@ -9,40 +9,107 @@
 #include "SSSMenu.h"
 #include "SSSRender.h"
 
-MYMOD(net.progressoladeji3.secretservicesystem, SSS, 0.1, ProgressOladeji)
+MYMOD(net.progressoladeji3.secretservicesystem, SSS, 0.2, ProgressOladeji)
 
 static cleo_ifs_t* g_cleo = nullptr;
 static ISAUtils* g_sautils = nullptr;
 static IBASS* g_bass = nullptr;
-static CVector2D* g_touchPosition = nullptr;
-static int (*g_screenWidth)() = nullptr;
-static int (*g_screenHeight)() = nullptr;
+static int g_touchWidgetIds[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+static bool g_touchWidgetsReady = false;
 
-static void SSS_SEND_TOUCH(void* script, uint32_t*, uint16_t, const char*)
+struct TouchRect { float x, y, w, h; };
+
+static void CreateTouchWidgets()
 {
-    if (!g_cleo) return;
+    if (!g_sautils || g_touchWidgetsReady) return;
 
-    const int touchId = g_cleo->ReadParam(script)->i;
-    const int state = g_cleo->ReadParam(script)->i;
-    (void)touchId;
+    for (int i = 0; i < 8; ++i)
+    {
+        const int id = g_sautils->FindFreeWidgetId();
+        if (id < 0)
+        {
+            logger->Error("SSS could not allocate all native touch widgets");
+            return;
+        }
+        if (!g_sautils->CreateWidget(id, 0, 0, 1.0f, nullptr))
+        {
+            logger->Error("SSS failed to create an invisible touch widget");
+            return;
+        }
+        g_touchWidgetIds[i] = id;
+    }
+    g_touchWidgetsReady = true;
+    logger->Info("SSS invisible native touch widgets created");
+}
 
-    if (!g_touchPosition || !g_screenWidth || !g_screenHeight) return;
-    const float sx = static_cast<float>(g_screenWidth());
-    const float sy = static_cast<float>(g_screenHeight());
-    if (sx <= 0.0f || sy <= 0.0f) return;
-
-    // Convert Android touch coordinates to GTA's logical 1030x448 menu space.
-    const float x = g_touchPosition->x / (sx / 1030.0f);
-    const float y = g_touchPosition->y / (sy / 448.0f);
-    SSS::GetMenu().SetTouch({x, y, state == 1});
+static void PositionTouchWidgets(const TouchRect* rects, int count, float scaleX, float scaleY)
+{
+    if (!g_sautils || !g_touchWidgetsReady) return;
+    for (int i = 0; i < 8; ++i)
+    {
+        if (i < count)
+        {
+            const TouchRect& r = rects[i];
+            g_sautils->SetWidgetPos(g_touchWidgetIds[i],
+                r.x * scaleX, r.y * scaleY, r.w * scaleX, r.h * scaleY);
+            g_sautils->ToggleWidget(g_sautils->CreateWidget == nullptr ? nullptr : nullptr, false);
+        }
+        else
+        {
+            g_sautils->ToggleWidget(g_sautils->CreateWidget == nullptr ? nullptr : nullptr, false);
+        }
+    }
 }
 
 static void SSS_RENDER(void*)
 {
-    if (g_screenWidth && g_screenHeight)
-        SSS::SetRenderScreen(g_screenWidth(), g_screenHeight());
-    SSS::GetMenu().SetScreen(1030.0f, 448.0f);
+    if (!g_sautils) return;
+    CreateTouchWidgets();
+
+    const float screenW = 1030.0f;
+    const float screenH = 448.0f;
+    SSS::GetMenu().SetScreen(screenW, screenH);
+
+    TouchRect rects[8]{};
+    int count = 0;
+    if (!SSS::GetMenu().IsOpen())
+    {
+        rects[count++] = {930.0f, 348.0f, 76.0f, 76.0f};
+    }
+    else
+    {
+        const float left = (screenW - 570.0f) * 0.5f;
+        const float top = (screenH - 300.0f) * 0.5f;
+        rects[count++] = {left + 528.0f, top + 4.0f, 34.0f, 32.0f};
+        if (SSS::GetMenu().CurrentPage() == SSS::Page::Main)
+        {
+            for (int i = 0; i < 6; ++i)
+                rects[count++] = {left + 8.0f, top + 48.0f + i * 39.0f, 554.0f, 37.0f};
+        }
+        else
+        {
+            rects[count++] = {left + 8.0f, top + 250.0f, 120.0f, 40.0f};
+        }
+    }
+
+    PositionTouchWidgets(rects, count, 1.0f, 1.0f);
+
+    bool tapped = false;
+    for (int i = 0; i < count; ++i)
+    {
+        if (g_sautils->GetWidgetState(g_touchWidgetIds[i], WState_Touched, false, 1))
+        {
+            const TouchRect& r = rects[i];
+            SSS::GetMenu().SetTouch({r.x + r.w * 0.5f, r.y + r.h * 0.5f, true});
+            tapped = true;
+            break;
+        }
+    }
+
     SSS::GetMenu().Update();
+    if (tapped)
+        SSS::GetMenu().SetTouch({0.0f, 0.0f, false});
+
     SSS::DrawMenu();
 }
 
@@ -58,9 +125,9 @@ extern "C" void OnModLoad()
     g_sautils = static_cast<ISAUtils*>(GetInterface("SAUtils"));
     g_bass = static_cast<IBASS*>(GetInterface("BASS"));
 
-    if (!g_cleo || !g_sautils)
+    if (!g_cleo || !g_sautils || !g_bass)
     {
-        logger->Error("SSS requires CLEO and SAUtils. MenuVSL is not a dependency.");
+        logger->Error("SSS requires AML, CLEO, SAUtils and BASS. MenuVSL is not required.");
         return;
     }
 
@@ -72,19 +139,6 @@ extern "C" void OnModLoad()
     }
 
     SSS::InitializeRenderer(gta);
-    g_touchPosition = reinterpret_cast<CVector2D*>(aml->GetSym(gta, "_ZN15CTouchInterface14m_vecCachedPosE"));
-    g_screenWidth = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z17OS_ScreenGetWidthv"));
-    g_screenHeight = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z18OS_ScreenGetHeightv"));
-
-    if (!g_touchPosition || !g_screenWidth || !g_screenHeight)
-    {
-        logger->Error("SSS could not resolve GTA touch/screen symbols");
-        return;
-    }
-
-    g_cleo->RegisterOpcode(0x0F30, SSS_SEND_TOUCH);
-    g_cleo->RegisterOpcodeFunction("SSS_SEND_TOUCH", SSS_SEND_TOUCH);
     g_sautils->AddOnRenderListener(ROfType_Menu, SSS_RENDER);
-
-    logger->Info("SSS native input core loaded. MenuVSL is not loaded.");
+    logger->Info("SSS loaded: standalone menu and native SAUtils touch input active; MenuVSL is not loaded.");
 }

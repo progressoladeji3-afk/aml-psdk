@@ -19,8 +19,6 @@ END_DEPLIST()
 cleo_ifs_t* cleo = NULL;
 
 CVector2D *m_vecCachedPos = NULL;
-struct SSSScreenSize { unsigned int w; unsigned int h; };
-SSSScreenSize* g_sssWindowSize = NULL;
 int (*ScreenGetWidth)() = NULL;
 int (*ScreenGetHeight)() = NULL;
 
@@ -59,7 +57,6 @@ extern "C" void OnModLoad()
     if (game)
     {
         m_vecCachedPos = (CVector2D*)aml->GetSym(game, "_ZN15CTouchInterface14m_vecCachedPosE");
-        g_sssWindowSize = (SSSScreenSize*)aml->GetSym(game, "windowSize");
         ScreenGetWidth = (int(*)())aml->GetSym(game, "_Z17OS_ScreenGetWidthv");
         ScreenGetHeight = (int(*)())aml->GetSym(game, "_Z18OS_ScreenGetHeightv");
     }

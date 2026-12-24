@@ -100,7 +100,16 @@ jump @PRELOAD
 
 :PRELOAD
 
-jump @LOOP
+// Wait until the player exists so SSS starts after the loading screens.
+:WAIT_FOR_GAME
+0001: wait 100 ms
+if
+    0256: player $PLAYER_CHAR defined
+then
+    0001: wait 1000 ms
+    jump @LOOP
+end
+jump @WAIT_FOR_GAME
 
 //----------------------------------------------------
 

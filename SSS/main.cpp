@@ -9,7 +9,7 @@
 #include "SSSMenu.h"
 #include "SSSRender.h"
 
-MYMODCFG(net.progressoladeji3.secretservicesystem, SSS, 0.1, ProgressOladeji)
+MYMOD(net.progressoladeji3.secretservicesystem, SSS, 0.1, ProgressOladeji)
 
 static cleo_ifs_t* g_cleo = nullptr;
 static ISAUtils* g_sautils = nullptr;
@@ -54,9 +54,9 @@ extern "C" void OnModPreLoad()
 
 extern "C" void OnModLoad()
 {
-    LoadInterface(&g_cleo, "CLEO");
-    LoadInterface(&g_sautils, "SAUtils");
-    LoadInterface(&g_bass, "BASS");
+    g_cleo = static_cast<cleo_ifs_t*>(GetInterface("CLEO"));
+    g_sautils = static_cast<ISAUtils*>(GetInterface("SAUtils"));
+    g_bass = static_cast<IBASS*>(GetInterface("BASS"));
 
     if (!g_cleo || !g_sautils)
     {
@@ -72,7 +72,7 @@ extern "C" void OnModLoad()
     }
 
     SSS::InitializeRenderer(gta);
-    g_touchPosition = static_cast<CVector2D*>(aml->GetSym(gta, "_ZN15CTouchInterface14m_vecCachedPosE"));
+    g_touchPosition = reinterpret_cast<CVector2D*>(aml->GetSym(gta, "_ZN15CTouchInterface14m_vecCachedPosE"));
     g_screenWidth = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z17OS_ScreenGetWidthv"));
     g_screenHeight = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z18OS_ScreenGetHeightv"));
 

@@ -161,7 +161,7 @@ void VersionControl::ApplyPatches()
 
 //
 
-std::string ModConfig::m_ConfigMainFolderName = "modPolicia";
+std::string ModConfig::m_ConfigMainFolderName = "SecretServiceSystem";
 bool ModConfig::EnableTestMenu = false;
 bool ModConfig::CreateTestOptionsInRadioMenu = false;
 bool ModConfig::EnableModWhenGameStarts = false;

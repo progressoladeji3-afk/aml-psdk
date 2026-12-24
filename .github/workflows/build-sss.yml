@@ -79,16 +79,17 @@ jobs:
           test "$(stat -c%s build/cleo/SSSMenu.csa)" -ge 64
       - name: Assemble development package
         run: |
-          mkdir -p package/cleo/secretservicesystem
+          mkdir -p package/cleo/sa
           cp build/libs/armeabi-v7a/libSSS.so package/
-          cp build/cleo/SSSMenu.csa cleo/secretservicesystem/SSSMenu.txt cleo/secretservicesystem/SSSMenu.fxt package/cleo/secretservicesystem/
+          cp build/cleo/SSSMenu.csa package/cleo/sa/SSSMenu.csa
+          cp cleo/secretservicesystem/SSSMenu.txt cleo/secretservicesystem/SSSMenu.fxt package/cleo/sa/
           cat > package/INSTALL.txt <<'EOF'
           Secret Service System - Android development test package
           1. Install the required dependencies: AML, CLEO, SAUtils and BASS.
           2. Copy libSSS.so into the AML mods directory.
-          3. Copy SSSMenu.csa into the GTA San Andreas CLEO scripts directory.
-          4. Install SSSMenu.fxt in the game's supported FXT text resource location.
-          Keep SSSMenu.txt as the editable source; it is not the script loaded by the game.
+          3. Copy the contents of package/cleo/sa/ into /storage/emulated/0/cleo/sa/ (the CLEO Android GTA SA script folder). Keep SSSMenu.csa and SSSMenu.fxt together in that same folder.
+          4. SSSMenu.txt is the editable source; the game loads SSSMenu.csa.
+          The FXT file must be alongside the CSA in the same CLEO game folder so all menu labels and the startup confirmation resolve.
           This package contains an ARMv7 native library and a compiled Android CLEO script.
           The package is not an APK. In-game compatibility and touch/rendering still require device testing.
           Some career, recruitment and assignment options currently save profile data only; they do not yet trigger full game-world actions.

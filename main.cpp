@@ -680,6 +680,7 @@ namespace SecretServiceUI
             DrawTextPx(92, 207, "Continue and Save are disabled to prevent", 18.0f, muted);
             DrawTextPx(92, 231, "accidental overwriting of your career data.", 18.0f, muted);
             DrawTextPx(92, 270, "Close this screen and keep the save files.", 18.0f, gold);
+            ClearCompactTransform();
             return;
         }
 

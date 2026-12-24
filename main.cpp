@@ -582,47 +582,41 @@ namespace SecretServiceUI
     static void DrawRecruitmentScreen()
     {
         SetCompactTransform(70.0f, 24.0f, 268.0f, 400.0f);
-        const CRGBA gold(232, 190, 92, 255);
-        const CRGBA navy(3, 13, 31, 252);
-        const CRGBA blue(9, 45, 91, 255);
-        const CRGBA section(10, 38, 73, 255);
+        const CRGBA black(0, 0, 0, 255);
+        const CRGBA title(72, 72, 72, 255);
+        const CRGBA button(55, 55, 55, 255);
+        const CRGBA red(244, 91, 96, 255);
         const CRGBA white(255, 255, 255, 255);
-        const CRGBA muted(218, 226, 235, 255);
+        const CRGBA muted(205, 205, 205, 255);
 
-        // More vertical room and clearly separated content zones.
-        DrawRect(70, 24, 338, 424, gold);
-        DrawRect(73, 27, 335, 421, navy);
+        // Match the charcoal Danilo-style frame and typography used by
+        // Career Command, while retaining the existing recruitment actions.
+        DrawRect(70, 24, 338, 424, black);
+        DrawRect(73, 27, 335, 59, title);
+        DrawText(83, 34, "U.S. SECRET SERVICE", 0.62f, white);
 
-        // Department masthead.
-        DrawRect(73, 27, 335, 101, blue);
-        DrawRect(80, 34, 122, 94, blue);
-        DrawOfficialLogo(81, 35, 40, 58);
-        DrawTextPx(132, 43, "LOS SANTOS", 24.0f, gold);
-        DrawTextPx(132, 67, "SECRET SERVICE", 32.0f, white);
+        DrawRect(73, 61, 335, 102, black);
+        DrawRect(76, 64, 332, 99, button);
+        DrawText(91, 74, "RECRUITMENT / APPOINTMENT", 0.58f, white);
 
-        // Main heading: 42 px, deliberately split to avoid clipping.
-        DrawTextPx(91, 111, "WELCOME TO THE", 42.0f, gold);
-        DrawTextPx(91, 151, "SECRET SERVICE", 42.0f, gold);
+        DrawRect(73, 104, 335, 351, black);
+        DrawRect(76, 107, 332, 348, button);
+        DrawText(91, 119, "WELCOME TO THE SECRET SERVICE", 0.52f, white);
+        DrawText(91, 157, "YOUR APPOINTMENT", 0.48f, white);
+        DrawText(91, 183, "PROBATIONARY AGENT", 0.54f, muted);
+        DrawText(91, 225, "YOUR DUTIES", 0.48f, white);
+        DrawText(91, 254, "Protect leaders and dignitaries.", 0.43f, muted);
+        DrawText(91, 282, "Secure sites, escorts and", 0.43f, muted);
+        DrawText(91, 306, "respond to emerging threats.", 0.43f, muted);
 
-        // Appointment section.
-        DrawRect(87, 198, 321, 245, section);
-        DrawRect(87, 198, 92, 245, gold);
-        DrawTextPx(102, 203, "YOUR APPOINTMENT", 32.0f, gold);
-        DrawTextPx(102, 224, "PROBATIONARY AGENT", 24.0f, white);
+        DrawRect(89, 358, 319, 393, black);
+        DrawRect(92, 361, 316, 390, button);
+        DrawText(128, 370, "ACCEPT APPOINTMENT", 0.58f, white);
 
-        // Duties section with individually spaced lines (no auto-wrapping).
-        DrawRect(87, 253, 321, 351, section);
-        DrawRect(87, 253, 92, 351, gold);
-        DrawTextPx(102, 257, "YOUR DUTIES", 32.0f, gold);
-        DrawTextPx(102, 286, "Protect leaders and dignitaries.", 24.0f, white);
-        DrawTextPx(102, 309, "Secure sites, escorts and", 24.0f, muted);
-        DrawTextPx(102, 332, "respond to emerging threats.", 24.0f, muted);
-
-        // Large, separated touch targets.
-        DrawRect(92, 360, 316, 391, gold);
-        DrawTextPx(108, 365, "ACCEPT APPOINTMENT", 24.0f, navy);
-        DrawRect(92, 397, 316, 419, blue);
-        DrawTextPx(174, 397, "DECLINE", 24.0f, white);
+        DrawRect(89, 395, 319, 422, black);
+        DrawRect(92, 397, 316, 419, red);
+        DrawText(174, 399, "DECLINE", 0.52f, white);
+        ClearCompactTransform();
     }
 
     static const char* RankName(int rank)
@@ -640,50 +634,57 @@ namespace SecretServiceUI
     static void DrawCareerHome()
     {
         SetCompactTransform(70.0f, 38.0f, 268.0f, 372.0f);
-        const CRGBA gold(205, 166, 75, 255);
-        const CRGBA navy(4, 18, 36, 250);
-        const CRGBA blue(10, 43, 82, 255);
+        const CRGBA black(0, 0, 0, 255);
+        const CRGBA title(72, 72, 72, 255);
+        const CRGBA button(55, 55, 55, 255);
+        const CRGBA red(244, 91, 96, 255);
         const CRGBA white(255, 255, 255, 255);
-        const CRGBA muted(218, 226, 235, 255);
+        const CRGBA muted(205, 205, 205, 255);
 
-        DrawRect(70, 38, 338, 410, gold);
-        DrawRect(73, 41, 335, 407, navy);
-        DrawRect(73, 41, 335, 116, blue);
-        DrawRect(80, 48, 122, 108, blue);
-        DrawOfficialLogo(81, 59, 40, 40);
-        DrawTextPx(130, 56, "SECRET SERVICE", 32.0f, white);
-        DrawTextPx(130, 82, "CAREER RECORD", 24.0f, gold);
-        DrawRect(301, 48, 329, 110, gold);
-        DrawRect(304, 51, 326, 107, navy);
-        DrawText(310, 67, "X", 0.82f, white);
+        DrawRect(70, 38, 338, 410, black);
+        DrawRect(73, 41, 335, 74, title);
+        DrawText(83, 48, "U.S. SECRET SERVICE", 0.62f, white);
+
+        DrawRect(73, 76, 335, 116, black);
+        DrawRect(76, 79, 332, 113, button);
+        DrawText(91, 88, "CAREER RECORD", 0.58f, white);
+
         if(g_corruptSave)
         {
-            DrawTextPx(92, 140, "CAREER SAVE RECOVERY REQUIRED", 24.0f, gold);
-            DrawTextPx(92, 177, "Your save files have been preserved.", 20.0f, white);
-            DrawTextPx(92, 207, "Continue and Save are disabled to prevent", 18.0f, muted);
-            DrawTextPx(92, 231, "accidental overwriting of your career data.", 18.0f, muted);
-            DrawTextPx(92, 270, "Close this screen and keep the save files.", 18.0f, gold);
+            DrawRect(73, 119, 335, 347, black);
+            DrawRect(76, 122, 332, 344, button);
+            DrawText(91, 143, "CAREER SAVE RECOVERY REQUIRED", 0.48f, white);
+            DrawText(91, 185, "Your save files have been preserved.", 0.42f, muted);
+            DrawText(91, 221, "Continue and Save are disabled to", 0.40f, muted);
+            DrawText(91, 246, "prevent accidental overwriting.", 0.40f, muted);
+            DrawText(91, 290, "Close this screen to keep your data.", 0.40f, white);
             ClearCompactTransform();
             return;
         }
 
-        DrawTextPx(92, 139, "WELCOME BACK, AGENT", 32.0f, gold);
-        DrawTextPx(92, 174, RankName(g_career.rank), 24.0f, white);
+        DrawRect(73, 119, 335, 277, black);
+        DrawRect(76, 122, 332, 274, button);
+        DrawText(91, 137, "WELCOME BACK, AGENT", 0.52f, white);
+        DrawText(91, 174, RankName(g_career.rank), 0.46f, white);
 
         char line[96];
         snprintf(line, sizeof(line), "EXPERIENCE: %d XP", g_career.experience);
-        DrawTextPx(92, 205, line, 20.0f, muted);
+        DrawText(91, 208, line, 0.42f, muted);
         snprintf(line, sizeof(line), "REPUTATION: %d / 100", g_career.reputation);
-        DrawTextPx(92, 229, line, 20.0f, muted);
+        DrawText(91, 236, line, 0.42f, muted);
         snprintf(line, sizeof(line), "DETAILS COMPLETED: %d", g_career.completedAssignments);
-        DrawTextPx(92, 253, line, 19.0f, muted);
+        DrawText(91, 260, line, 0.40f, muted);
 
-        DrawRect(92, 285, 316, 332, gold);
-        DrawTextPx(150, 298, "CONTINUE CAREER", 22.0f, navy);
-        DrawRect(92, 341, 316, 388, blue);
-        DrawTextPx(151, 354, "SAVE PROGRESS", 22.0f, white);
+        DrawRect(89, 282, 319, 335, black);
+        DrawRect(92, 285, 316, 332, button);
+        DrawText(143, 300, "CONTINUE CAREER", 0.56f, white);
+
+        DrawRect(89, 338, 319, 391, black);
+        DrawRect(92, 341, 316, 388, red);
+        DrawText(148, 356, "SAVE PROGRESS", 0.56f, white);
+
         if(g_statusNotice)
-            DrawTextPx(92, 395, g_statusNotice, 17.0f, gold);
+            DrawText(91, 395, g_statusNotice, 0.35f, white);
         ClearCompactTransform();
     }
 

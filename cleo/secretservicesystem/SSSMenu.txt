@@ -361,53 +361,37 @@ if VAR_GxtId == 1004
 then
     VAR_STR_1 = "SSFX4"
 end
+if VAR_GxtId == 1005
+then
+    VAR_STR_1 = "SSFX5"
+end
+if VAR_GxtId == 1006
+then
+    VAR_STR_1 = "SSFX6"
+end
 if VAR_GxtId == 1010
 then
     VAR_STR_1 = "SSFX10"
-end
-if VAR_GxtId == 1011
-then
-    VAR_STR_1 = "SSFX11"
-end
-if VAR_GxtId == 1012
-then
-    VAR_STR_1 = "SSFX12"
 end
 if VAR_GxtId == 1020
 then
     VAR_STR_1 = "SSFX20"
 end
-if VAR_GxtId == 1021
-then
-    VAR_STR_1 = "SSFX21"
-end
-if VAR_GxtId == 1022
-then
-    VAR_STR_1 = "SSFX22"
-end
 if VAR_GxtId == 1030
 then
     VAR_STR_1 = "SSFX30"
-end
-if VAR_GxtId == 1031
-then
-    VAR_STR_1 = "SSFX31"
-end
-if VAR_GxtId == 1032
-then
-    VAR_STR_1 = "SSFX32"
 end
 if VAR_GxtId == 1040
 then
     VAR_STR_1 = "SSFX40"
 end
-if VAR_GxtId == 1041
+if VAR_GxtId == 1050
 then
-    VAR_STR_1 = "SSFX41"
+    VAR_STR_1 = "SSFX50"
 end
-if VAR_GxtId == 1042
+if VAR_GxtId == 1060
 then
-    VAR_STR_1 = "SSFX42"
+    VAR_STR_1 = "SSFX60"
 end
 if VAR_GxtId == 1110
 then
@@ -424,6 +408,18 @@ end
 if VAR_GxtId == 1113
 then
     VAR_STR_1 = "SSFX113"
+end
+if VAR_GxtId == 1114
+then
+    VAR_STR_1 = "SSFX114"
+end
+if VAR_GxtId == 1115
+then
+    VAR_STR_1 = "SSFX115"
+end
+if VAR_GxtId == 1116
+then
+    VAR_STR_1 = "SSFX116"
 end
 if VAR_GxtId == 1210
 then
@@ -444,6 +440,14 @@ end
 if VAR_GxtId == 1214
 then
     VAR_STR_1 = "SSFX214"
+end
+if VAR_GxtId == 1215
+then
+    VAR_STR_1 = "SSFX215"
+end
+if VAR_GxtId == 1216
+then
+    VAR_STR_1 = "SSFX216"
 end
 if VAR_GxtId == 1310
 then
@@ -489,108 +493,128 @@ if VAR_GxtId == 1413
 then
     VAR_STR_1 = "SSFX413"
 end
-if VAR_GxtId == 1414
+if VAR_GxtId == 1510
 then
-    VAR_STR_1 = "SSFX414"
+    VAR_STR_1 = "SSFX510"
 end
-if VAR_GxtId == 1190
+if VAR_GxtId == 1511
 then
-    VAR_STR_1 = "SSFX190"
+    VAR_STR_1 = "SSFX511"
 end
-if VAR_GxtId == 1191
+if VAR_GxtId == 1512
 then
-    VAR_STR_1 = "SSFX191"
+    VAR_STR_1 = "SSFX512"
 end
-if VAR_GxtId == 1192
+if VAR_GxtId == 1513
 then
-    VAR_STR_1 = "SSFX192"
+    VAR_STR_1 = "SSFX513"
 end
-if VAR_GxtId == 1193
+if VAR_GxtId == 1610
 then
-    VAR_STR_1 = "SSFX193"
+    VAR_STR_1 = "SSFX610"
 end
-if VAR_GxtId == 1290
+if VAR_GxtId == 1611
 then
-    VAR_STR_1 = "SSFX290"
+    VAR_STR_1 = "SSFX611"
 end
-if VAR_GxtId == 1291
+if VAR_GxtId == 1612
 then
-    VAR_STR_1 = "SSFX291"
+    VAR_STR_1 = "SSFX612"
 end
-if VAR_GxtId == 1292
+if VAR_GxtId == 1910
 then
-    VAR_STR_1 = "SSFX292"
+    VAR_STR_1 = "SSFX910"
 end
-if VAR_GxtId == 1293
+if VAR_GxtId == 1911
 then
-    VAR_STR_1 = "SSFX293"
+    VAR_STR_1 = "SSFX911"
 end
-if VAR_GxtId == 1294
+if VAR_GxtId == 1912
 then
-    VAR_STR_1 = "SSFX294"
+    VAR_STR_1 = "SSFX912"
 end
-if VAR_GxtId == 1295
+if VAR_GxtId == 1920
 then
-    VAR_STR_1 = "SSFX295"
+    VAR_STR_1 = "SSFX920"
 end
-if VAR_GxtId == 1296
+if VAR_GxtId == 1921
 then
-    VAR_STR_1 = "SSFX296"
+    VAR_STR_1 = "SSFX921"
 end
-if VAR_GxtId == 1297
+if VAR_GxtId == 1922
 then
-    VAR_STR_1 = "SSFX297"
+    VAR_STR_1 = "SSFX922"
 end
-if VAR_GxtId == 1298
+if VAR_GxtId == 1930
 then
-    VAR_STR_1 = "SSFX298"
+    VAR_STR_1 = "SSFX930"
 end
-if VAR_GxtId == 1390
+if VAR_GxtId == 1931
 then
-    VAR_STR_1 = "SSFX390"
+    VAR_STR_1 = "SSFX931"
 end
-if VAR_GxtId == 1391
+if VAR_GxtId == 1932
 then
-    VAR_STR_1 = "SSFX391"
+    VAR_STR_1 = "SSFX932"
 end
-if VAR_GxtId == 1392
+if VAR_GxtId == 1933
 then
-    VAR_STR_1 = "SSFX392"
+    VAR_STR_1 = "SSFX933"
 end
-if VAR_GxtId == 1393
+if VAR_GxtId == 1940
 then
-    VAR_STR_1 = "SSFX393"
+    VAR_STR_1 = "SSFX940"
 end
-if VAR_GxtId == 1394
+if VAR_GxtId == 1941
 then
-    VAR_STR_1 = "SSFX394"
+    VAR_STR_1 = "SSFX941"
 end
-if VAR_GxtId == 1395
+if VAR_GxtId == 1942
 then
-    VAR_STR_1 = "SSFX395"
+    VAR_STR_1 = "SSFX942"
 end
-if VAR_GxtId == 1396
+if VAR_GxtId == 1943
 then
-    VAR_STR_1 = "SSFX396"
+    VAR_STR_1 = "SSFX943"
 end
-if VAR_GxtId == 1397
+if VAR_GxtId == 1944
 then
-    VAR_STR_1 = "SSFX397"
+    VAR_STR_1 = "SSFX944"
 end
-if VAR_GxtId == 1490
+if VAR_GxtId == 1945
 then
-    VAR_STR_1 = "SSFX490"
+    VAR_STR_1 = "SSFX945"
 end
-if VAR_GxtId == 1491
+if VAR_GxtId == 1950
 then
-    VAR_STR_1 = "SSFX491"
+    VAR_STR_1 = "SSFX950"
 end
-if VAR_GxtId == 1492
+if VAR_GxtId == 1951
 then
-    VAR_STR_1 = "SSFX492"
+    VAR_STR_1 = "SSFX951"
 end
-if VAR_GxtId == 1493
+if VAR_GxtId == 1952
 then
-    VAR_STR_1 = "SSFX493"
+    VAR_STR_1 = "SSFX952"
+end
+if VAR_GxtId == 1953
+then
+    VAR_STR_1 = "SSFX953"
+end
+if VAR_GxtId == 1954
+then
+    VAR_STR_1 = "SSFX954"
+end
+if VAR_GxtId == 1955
+then
+    VAR_STR_1 = "SSFX955"
+end
+if VAR_GxtId == 1960
+then
+    VAR_STR_1 = "SSFX960"
+end
+if VAR_GxtId == 1961
+then
+    VAR_STR_1 = "SSFX961"
 end
 return

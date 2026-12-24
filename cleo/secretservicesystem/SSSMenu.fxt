@@ -1,3 +1,33 @@
+MPFX1 ~1~
+MPFX2 ~1~, ~1~
+MPFX3 ~1~, ~1~, ~1~
+MPFX4 <
+MPFX5 >
+MPFX6 ~Secret Service System v0.1.0 (by ~y~Zylverse~w~)~
+MPFX7 Fechar
+MPFX8 Voltar
+MPFX9 Editar posicao
+MPFX10 X
+MPFX11 Y
+MPFX12 Z
+MPFX13 Editar cor
+MPFX14 R
+MPFX15 G
+MPFX16 B
+MPFX17 A
+MPFX18 X
+MPFX19 -
+MPFX20 +
+MPFX21 X
+MPFX22 Info
+MPFX23 Test ~1~
+MPFX24 Sim
+MPFX25 Nao
+MPFX26 <  ( Coloque no CENTRO )  >
+MPFX27 ID ~1~
+MPFX28 ###############VAZIO###############
+MPFX29 ShowDebug
+MPFX30 Short description of something
 SSFX0 ~MAIN CAREER COMMAND~
 SSFX1 ~Recruitment Center~
 SSFX2 ~Career Profile~

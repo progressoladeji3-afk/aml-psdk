@@ -62,6 +62,7 @@ namespace
         g_setFontScale(0.72f, 1.35f);
         g_setFontStyle(1); // GTA menu font
         if (g_setFontJustify) g_setFontJustify(false);
+        if (g_setFontColor) { const uint8_t white[4] = {255, 255, 255, 255}; g_setFontColor(white); }
         g_setFontCentre(centered);
         g_printString(x, y, value);
     }
@@ -69,6 +70,12 @@ namespace
 
 namespace SSS
 {
+    void SetRenderScreen(int width, int height)
+    {
+        if (width > 0) g_screenW = width;
+        if (height > 0) g_screenH = height;
+    }
+
     void InitializeRenderer(void* gtaLibrary)
     {
         g_renderPrimitive = reinterpret_cast<RenderPrimitiveFn>(Sym(gtaLibrary, "RwIm2DRenderPrimitive"));
@@ -77,7 +84,7 @@ namespace SSS
         g_setFontStyle = reinterpret_cast<FontStyleFn>(Sym(gtaLibrary, "_ZN5CFont12SetFontStyleEi"));
         g_setFontColor = reinterpret_cast<FontColorFn>(Sym(gtaLibrary, "_ZN5CFont8SetColorERK5CRGBA"));
         g_setFontJustify = reinterpret_cast<FontJustifyFn>(Sym(gtaLibrary, "_ZN5CFont11SetJustifyEb"));
-        g_setFontCentre = reinterpret_cast<FontCentreFn>(Sym(gtaLibrary, "_ZN5CFont10SetCentreEb"));
+        g_setFontCentre = reinterpret_cast<FontCentreFn>(Sym(gtaLibrary, "_ZN5CFont9SetCentreEb"));
         g_printString = reinterpret_cast<FontPrintFn>(Sym(gtaLibrary, "_ZN5CFont11PrintStringEffPKc"));
 
         if (g_renderStateSet)

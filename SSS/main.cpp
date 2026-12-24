@@ -8,7 +8,7 @@
 #include "mod/amlmod.h"
 #include "ibass.h"
 #include "isautils.h"
-MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 0.1.0, Zylverse)
+MYMOD(com.zylverse.secretservicesystem, SecretServiceSystem, 0.1.0, Zylverse)
 BEGIN_DEPLIST()
  ADD_DEPENDENCY(net.rusjj.aml)
  ADD_DEPENDENCY(net.rusjj.cleolib)

@@ -408,8 +408,6 @@ void ModConfig::Load()
 
     LoadSettings();
     LoadStats();
-
-    PoliceDepartment::LoadBases();
 }
 
 void ModConfig::LoadSettings()

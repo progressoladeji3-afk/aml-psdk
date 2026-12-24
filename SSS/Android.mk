@@ -53,7 +53,6 @@ LOCAL_SRC_FILES := main.cpp \
     ../DaniloSource/ModPolicia/TrunkData.cpp \
     ../DaniloSource/ModPolicia/windows/WindowTrunk.cpp \
     ../DaniloSource/ModPolicia/Stats.cpp \
-    ../DaniloSource/ModPolicia/ModPolicia.cpp \
     ../DaniloSource/ModPolicia/systems/Dialog.cpp \
     ../DaniloSource/ModPolicia/systems/Skins.cpp \
     ../DaniloSource/ModPolicia/systems/Names.cpp \

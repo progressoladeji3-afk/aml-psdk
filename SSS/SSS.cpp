@@ -9,7 +9,11 @@
 static bool g_initialized=false;
 static bool g_menuOpen=false;
 static Window* g_welcomeWindow=nullptr;
-static const CVector2D g_floatingPos={20.0f,365.0f};
+static CVector2D g_floatingPos={20.0f,365.0f};
+static CVector2D g_dragOffset={0.0f,0.0f};
+static bool g_draggingLauncher=false;
+static bool g_launcherMoved=false;
+static int g_assignmentsCompleted=0;
 static const CVector2D g_floatingSize={190.0f,48.0f};
 static bool g_applicationSubmitted=false;
 static bool g_onDuty=false;
@@ -39,7 +43,7 @@ static void SaveCareerData() {
  out<<g_applicationSubmitted<<' '<<g_onDuty<<' '<<g_assignmentActive<<' '
     <<g_operationsSupport<<' '<<g_dispatchServices<<' '<<g_vehicleRequests<<' '
     <<g_firearmsQualified<<' '<<g_drivingQualified<<' '<<g_firstAidQualified<<' '
-    <<g_statusAlerts<<' '<<g_recruitmentTrack<<' '<<g_careerGrade<<' '<<g_assignmentType;
+    <<g_statusAlerts<<' '<<g_recruitmentTrack<<' '<<g_careerGrade<<' '<<g_assignmentType<<' '<<g_assignmentsCompleted<<' '<<g_floatingPos.x<<' '<<g_floatingPos.y;
 }
 static void LoadCareerData() {
  const std::string path=DataFilePath();
@@ -50,6 +54,8 @@ static void LoadCareerData() {
    >>g_operationsSupport>>g_dispatchServices>>g_vehicleRequests
    >>g_firearmsQualified>>g_drivingQualified>>g_firstAidQualified
    >>g_statusAlerts>>g_recruitmentTrack>>g_careerGrade>>g_assignmentType;
+ in>>g_assignmentsCompleted;
+ if(!(in>>g_floatingPos.x>>g_floatingPos.y))g_floatingPos={20.0f,365.0f};
  if(!in)return;
  g_recruitmentTrack=std::max(0,std::min(2,g_recruitmentTrack));
  g_careerGrade=std::max(0,std::min(3,g_careerGrade));
@@ -81,16 +87,16 @@ static void BuildRecruitment() {
  track->onValueChange=[track](){g_recruitmentTrack=track->optionsValue;Notify(1912);SaveCareerData();};
  p->AddText(1116);
 }
+static void BuildCareerRecord() {
+ Window* p=AddPage(1220);
+ p->AddText(1221);p->AddText(1222);p->AddText(1223);p->AddText(1224);p->AddText(1225);
+}
 static void BuildCareer() {
  Window* p=AddPage(1020);
  p->AddText(1210);
- auto* grade=p->AddOptions(1211);
- grade->AddOption(1212,1,0);
- grade->AddOption(1213,2,0);
- grade->AddOption(1214,3,0);
- grade->AddOption(1215,4,0);
- grade->optionsValue=g_careerGrade;
- grade->onValueChange=[grade](){g_careerGrade=grade->optionsValue;Notify(1920);SaveCareerData();};
+ auto* grade=p->AddText(1211);grade->text->num1=g_careerGrade+1;
+ auto* record=p->AddButton(1217);record->onClick=[](){BuildCareerRecord();};
+ auto* save=p->AddButton(1218);save->onClick=[](){SaveCareerData();Notify(1962);};
  auto* duty=p->AddCheckbox(1216,&g_onDuty);
  duty->onValueChange=[](){Notify(g_onDuty?1921:1922);SaveCareerData();};
 }
@@ -104,7 +110,7 @@ static void BuildAssignment() {
  type->optionsValue=g_assignmentType;
  type->onValueChange=[type](){g_assignmentType=type->optionsValue;Notify(1930);SaveCareerData();};
  auto* active=p->AddCheckbox(1315,&g_assignmentActive);
- active->onValueChange=[](){Notify(g_assignmentActive?1931:1932);SaveCareerData();};
+ active->onValueChange=[](){if(g_assignmentActive)++g_assignmentsCompleted;Notify(g_assignmentActive?1931:1932);SaveCareerData();};
  auto* clear=p->AddButton(1316);
  clear->onClick=[](){g_assignmentActive=false;Notify(1933);SaveCareerData();};
 }
@@ -128,19 +134,21 @@ static void BuildTraining() {
  auto* firstAid=p->AddCheckbox(1513,&g_firstAidQualified);
  firstAid->onValueChange=[](){Notify(g_firstAidQualified?1954:1955);SaveCareerData();};
 }
+static bool RankAllows(int rank) { return g_careerGrade>=rank; }
+static void ResetCareer() {
+ g_applicationSubmitted=false;g_onDuty=false;g_assignmentActive=false;
+ g_operationsSupport=true;g_dispatchServices=true;g_vehicleRequests=false;
+ g_firearmsQualified=false;g_drivingQualified=false;g_firstAidQualified=false;
+ g_recruitmentTrack=0;g_careerGrade=0;g_assignmentType=0;g_assignmentsCompleted=0;
+ SaveCareerData();Notify(1961);
+}
 static void BuildSettings() {
  Window* p=AddPage(1060);
  p->AddText(1610);
  auto* alerts=p->AddCheckbox(1611,&g_statusAlerts);
  alerts->onValueChange=[](){if(g_statusAlerts)Notify(1960);SaveCareerData();};
  auto* reset=p->AddButton(1612);
- reset->onClick=[](){
-  g_applicationSubmitted=false;g_onDuty=false;g_assignmentActive=false;
-  g_operationsSupport=true;g_dispatchServices=true;g_vehicleRequests=false;
-  g_firearmsQualified=false;g_drivingQualified=false;g_firstAidQualified=false;
-  g_recruitmentTrack=0;g_careerGrade=0;g_assignmentType=0;
-  SaveCareerData();Notify(1961);
- };
+ reset->onClick=[](){Menu::AddConfirmWindow(nullptr,1963,[](){ResetCareer();},[](){});};
 }
 static void CloseInterface() {
  Menu::m_MainWindow->visible=false;
@@ -161,10 +169,17 @@ static void OpenWelcome() {
  g_welcomeWindow->showPageControls=false;
  g_welcomeWindow->maxItemsPerPage=6;
  g_welcomeWindow->AddText(1710);
- g_welcomeWindow->AddText(1711);
+ g_welcomeWindow->AddText(1714);
+ g_welcomeWindow->AddText(1715);
+ g_welcomeWindow->AddText(1716);
+ if(g_applicationSubmitted) {
+  auto* resume=g_welcomeWindow->AddButton(1717);
+  resume->onClick=[](){if(g_welcomeWindow){g_welcomeWindow->visible=false;g_welcomeWindow->RemoveThisWindow();g_welcomeWindow=nullptr;}Menu::m_MainWindow->visible=true;};
+ }
  auto* accept=g_welcomeWindow->AddButton(1712);
  accept->onClick=[](){
   if(g_welcomeWindow){g_welcomeWindow->visible=false;g_welcomeWindow->RemoveThisWindow();g_welcomeWindow=nullptr;}
+  g_applicationSubmitted=true;SaveCareerData();
   Menu::m_MainWindow->visible=true;
  };
  auto* decline=g_welcomeWindow->AddButton(1713,CRGBA(95,35,35,255));
@@ -194,7 +209,7 @@ void SSS::Init() {
   auto* button=Menu::m_MainWindow->AddButton(ids[i]);
   button->text->color=CRGBA(232,218,184,255);
   button->box->color=CRGBA(18,34,55,255);
-  button->onClick=builders[i];
+  button->onClick=[i,build=builders[i]](){if((i==2&&!RankAllows(1))||(i==3&&!RankAllows(2))){Notify(1964);return;}build();};
  }
  auto* close=Menu::m_MainWindow->AddButton(1007,CRGBA(95,35,35,255));
  close->onClick=[](){CloseInterface();};
@@ -213,9 +228,18 @@ void SSS::Update(int dt) {
  // Follow Danilo's frame order: update menu and process press edges first,
  // then advance Input so the press/release flags are cleared/set for next frame.
  Menu::Update(dt);
- if(!g_menuOpen && Input::hasTouchBeenPressedThisFrame &&
-    Input::IsPointInsideRect(Input::GetTouchPos(),g_floatingPos,g_floatingSize)) {
-  OpenWelcome();
+ CVector2D touch=Input::GetTouchPos();
+ if(!g_menuOpen && Input::hasTouchBeenPressedThisFrame && Input::IsPointInsideRect(touch,g_floatingPos,g_floatingSize)) {
+  g_draggingLauncher=true;g_launcherMoved=false;g_dragOffset={touch.x-g_floatingPos.x,touch.y-g_floatingPos.y};
+ }
+ if(g_draggingLauncher && Input::isTouchPressed) {
+  CVector2D next={touch.x-g_dragOffset.x,touch.y-g_dragOffset.y};auto screen=Input::GetGTAScreenSize();
+  if(distanceBetweenTwoPoints(touch.x,touch.y,g_floatingPos.x+g_dragOffset.x,g_floatingPos.y+g_dragOffset.y)>8.0)g_launcherMoved=true;
+  g_floatingPos.x=std::max(0.0f,std::min(screen.x-g_floatingSize.x,next.x));
+  g_floatingPos.y=std::max(0.0f,std::min(screen.y-g_floatingSize.y,next.y));
+ }
+ if(g_draggingLauncher && Input::hasTouchBeenReleasedThisFrame) {
+  g_draggingLauncher=false;if(g_launcherMoved)SaveCareerData();else OpenWelcome();
  }
  Menu::Draw();
  if(!g_menuOpen) {

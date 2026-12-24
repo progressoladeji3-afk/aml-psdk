@@ -1,0 +1,11 @@
+LOCAL_PATH := $(call my-dir)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := SSS
+LOCAL_CPP_EXTENSION := .cpp
+LOCAL_CPP_FEATURES += exceptions
+LOCAL_SRC_FILES := main.cpp SSSMenu.cpp
+LOCAL_CFLAGS += -O2 -mfloat-abi=softfp -DNDEBUG -std=c++17
+LOCAL_C_INCLUDES += ../DaniloSource/include
+LOCAL_LDLIBS += -llog
+include $(BUILD_SHARED_LIBRARY)

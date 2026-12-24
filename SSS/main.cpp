@@ -14,6 +14,8 @@ MYMOD(net.progressoladeji3.secretservicesystem, SSS, 0.2, ProgressOladeji)
 static cleo_ifs_t* g_cleo = nullptr;
 static ISAUtils* g_sautils = nullptr;
 static IBASS* g_bass = nullptr;
+static int (*g_screenWidth)() = nullptr;
+static int (*g_screenHeight)() = nullptr;
 static int g_touchWidgetIds[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
 static CWidgetButton* g_touchWidgets[8] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
 static bool g_touchWidgetsReady = false;
@@ -69,6 +71,9 @@ static void SSS_RENDER(void*)
 
     const float screenW = 1030.0f;
     const float screenH = 448.0f;
+    const float actualW = g_screenWidth ? static_cast<float>(g_screenWidth()) : screenW;
+    const float actualH = g_screenHeight ? static_cast<float>(g_screenHeight()) : screenH;
+    SSS::SetRenderScreen(static_cast<int>(actualW), static_cast<int>(actualH));
     SSS::GetMenu().SetScreen(screenW, screenH);
 
     TouchRect rects[8]{};
@@ -93,7 +98,7 @@ static void SSS_RENDER(void*)
         }
     }
 
-    PositionTouchWidgets(rects, count, 1.0f, 1.0f);
+    PositionTouchWidgets(rects, count, actualW / screenW, actualH / screenH);
 
     bool tapped = false;
     for (int i = 0; i < count; ++i)
@@ -140,6 +145,8 @@ extern "C" void OnModLoad()
     }
 
     SSS::InitializeRenderer(gta);
+    g_screenWidth = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z17OS_ScreenGetWidthv"));
+    g_screenHeight = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z18OS_ScreenGetHeightv"));
     g_sautils->AddOnRenderListener(ROfType_Menu, SSS_RENDER);
     logger->Info("SSS loaded: standalone menu and native SAUtils touch input active; MenuVSL is not loaded.");
 }

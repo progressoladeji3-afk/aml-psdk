@@ -115,9 +115,9 @@ static void BuildAssignment() {
  type->optionsValue=g_assignmentType;
  type->onValueChange=[type](){g_assignmentType=type->optionsValue;Notify(1930);SaveCareerData();};
  auto* active=p->AddCheckbox(1315,&g_assignmentActive);
- active->onValueChange=[](){if(g_assignmentActive)++g_assignmentsCompleted;Notify(g_assignmentActive?1931:1932);SaveCareerData();};
+ active->onValueChange=[](){Notify(g_assignmentActive?1931:1932);SaveCareerData();};
  auto* clear=p->AddButton(1316);
- clear->onClick=[](){g_assignmentActive=false;Notify(1933);SaveCareerData();};
+ clear->onClick=[](){if(g_assignmentActive)++g_assignmentsCompleted;g_assignmentActive=false;Notify(1933);SaveCareerData();};
 }
 static void BuildServices() {
  Window* p=AddPage(1040);

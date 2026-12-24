@@ -371,19 +371,18 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerMenu)
         {
-            const float px = 20.0f + (x - 136.0f) * (340.0f / 110.0f);
-            const float py = 58.0f + (y - 96.0f) * (312.0f / 269.0f);
-            if(x >= 136.0f && x <= 246.0f && y >= 96.0f && y <= 365.0f)
+            if(x >= 112.0f && x <= 330.0f && y >= 82.0f && y <= 358.0f)
             {
-                if(px >= 326.0f && px <= 354.0f && py >= 64.0f && py <= 105.0f) return TouchTarget::CloseButton;
-                if(px >= 31.0f && px <= 360.0f)
+                if(x >= 302.0f && x <= 326.0f && y >= 88.0f && y <= 112.0f)
+                    return TouchTarget::CloseButton;
+                if(x >= 120.0f && x <= 322.0f)
                 {
-                    if(py >= 128.0f && py <= 163.0f) return TouchTarget::CareerProfile;
-                    if(py >= 167.0f && py <= 202.0f) return TouchTarget::ActiveAssignment;
-                    if(py >= 206.0f && py <= 241.0f) return TouchTarget::AgentCommands;
-                    if(py >= 245.0f && py <= 280.0f) return TouchTarget::RadioDispatch;
-                    if(py >= 284.0f && py <= 319.0f) return TouchTarget::DepartmentServices;
-                    if(py >= 323.0f && py <= 358.0f) return TouchTarget::CloseMenu;
+                    if(y >= 154.0f && y <= 182.0f) return TouchTarget::CareerProfile;
+                    if(y >= 186.0f && y <= 214.0f) return TouchTarget::ActiveAssignment;
+                    if(y >= 218.0f && y <= 246.0f) return TouchTarget::AgentCommands;
+                    if(y >= 250.0f && y <= 278.0f) return TouchTarget::RadioDispatch;
+                    if(y >= 282.0f && y <= 310.0f) return TouchTarget::DepartmentServices;
+                    if(y >= 314.0f && y <= 342.0f) return TouchTarget::CloseMenu;
                 }
             }
             return TouchTarget::None;
@@ -538,7 +537,10 @@ namespace SecretServiceUI
 
     static void DrawPanel()
     {
-        g_compactPanelTransform = true;
+        // Danilo-style native menu composition: title bar and evenly spaced
+        // full-width selectable rows. No non-uniform canvas compression.
+        ClearCompactTransform();
+
         const CRGBA gold(232, 190, 92, 255);
         const CRGBA goldBright(247, 203, 91, 255);
         const CRGBA navy(3, 13, 31, 252);
@@ -547,55 +549,48 @@ namespace SecretServiceUI
         const CRGBA rowAlt(10, 48, 94, 255);
         const CRGBA selected(25, 91, 145, 255);
         const CRGBA white(255, 255, 255, 255);
-        const CRGBA muted(225, 231, 239, 255);
 
-        // Compact Mod-Policia-inspired command card: gameplay remains visible.
-        DrawRect(20, 58, 360, 370, gold);
-        DrawRect(24, 62, 356, 366, navy);
+        DrawRect(112, 82, 330, 358, gold);
+        DrawRect(115, 85, 327, 355, navy);
 
-        // Short masthead with a dedicated emblem compartment.
-        DrawRect(28, 66, 352, 122, blue);
-        DrawRect(34, 70, 94, 118, navy);
-        DrawOfficialLogo(37, 72, 54, 44);
-        DrawTextPx(105, 73, "U.S. SECRET SERVICE", 54.0f, white);
-        DrawTextPx(106, 96, "CAREER COMMAND", 62.0f, goldBright);
+        DrawRect(119, 89, 323, 147, blue);
+        DrawOfficialLogo(123, 94, 46, 48);
+        DrawTextPx(174, 94, "U.S. SECRET", 42.0f, white);
+        DrawTextPx(174, 113, "SERVICE", 42.0f, white);
+        DrawTextPx(174, 132, "CAREER COMMAND", 30.0f, goldBright);
 
-        const float rowTop[6] = {128, 167, 206, 245, 284, 323};
+        const float rowTop[6] = {154, 186, 218, 250, 282, 314};
         const char* labels[6] = {
-            "CAREER PROFILE",
-            "ACTIVE ASSIGNMENT",
-            "AGENT COMMANDS",
-            "RADIO & DISPATCH",
-            "DEPARTMENT SERVICES",
-            "CLOSE MENU"
+            "CAREER PROFILE", "ACTIVE ASSIGNMENT", "AGENT COMMANDS",
+            "RADIO & DISPATCH", "DEPARTMENT SERVICES", "CLOSE MENU"
         };
-        const char* icons[6] = {"ID", "OPS", "AG", "COM", "SUP", "X"};
 
         for(int i = 0; i < 6; ++i)
         {
             const float top = rowTop[i];
             const CRGBA& fill = (g_selectedEntry == i) ? selected : ((i % 2) ? rowAlt : row);
-            DrawRect(34, top, 346, top + 35, gold);
-            DrawRect(36, top + 2, 344, top + 33, fill);
-            DrawRect(41, top + 5, 75, top + 30, navy);
-            DrawTextPx(44, top + 10, icons[i], 25.0f, goldBright);
-            DrawRect(81, top + 5, 84, top + 30, gold);
+            DrawRect(120, top, 322, top + 28, gold);
+            DrawRect(122, top + 2, 320, top + 26, fill);
+
+            DrawRect(127, top + 5, 148, top + 23, navy);
+            char index[4];
+            snprintf(index, sizeof(index), "%02d", i + 1);
+            DrawTextPx(131, top + 7, index, 25.0f, goldBright);
 
             const bool locked = (i == 2 && g_career.rank < 2) ||
                                 (i == 4 && g_career.rank < 3);
-            DrawTextPx(94, top + 7, labels[i], 42.0f,
+            DrawTextPx(157, top + 6, labels[i], 28.0f,
                        locked ? CRGBA(174, 188, 205, 255) : white);
 
             if(locked)
             {
-                DrawRect(288, top + 6, 338, top + 29, navy);
-                DrawTextPx(293, top + 10, i == 2 ? "RANK 2" : "RANK 3", 20.0f, goldBright);
+                DrawRect(275, top + 5, 315, top + 23, navy);
+                DrawTextPx(279, top + 7, i == 2 ? "RANK 2" : "RANK 3", 20.0f, goldBright);
             }
         }
 
         if(g_statusNotice)
-            DrawTextPx(30, 36, g_statusNotice, 24.0f, goldBright);
-        ClearCompactTransform();
+            DrawTextPx(116, 62, g_statusNotice, 24.0f, goldBright);
     }
 
     static void DrawRecruitmentScreen()

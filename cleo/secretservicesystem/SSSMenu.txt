@@ -401,6 +401,34 @@ if VAR_GxtId == 1006
 then
     VAR_STR_1 = "SSFX6"
 end
+if VAR_GxtId == 1007
+then
+    VAR_STR_1 = "SSFX1007"
+end
+if VAR_GxtId == 1700
+then
+    VAR_STR_1 = "SSFX1700"
+end
+if VAR_GxtId == 1701
+then
+    VAR_STR_1 = "SSFX1701"
+end
+if VAR_GxtId == 1710
+then
+    VAR_STR_1 = "SSFX1710"
+end
+if VAR_GxtId == 1711
+then
+    VAR_STR_1 = "SSFX1711"
+end
+if VAR_GxtId == 1712
+then
+    VAR_STR_1 = "SSFX1712"
+end
+if VAR_GxtId == 1713
+then
+    VAR_STR_1 = "SSFX1713"
+end
 if VAR_GxtId == 1010
 then
     VAR_STR_1 = "SSFX10"

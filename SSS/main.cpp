@@ -21,7 +21,17 @@ IBASS* g_bass=nullptr;
 CVector2D* m_vecCachedPos=nullptr;
 int (*ScreenGetWidth)()=nullptr;
 int (*ScreenGetHeight)()=nullptr;
-static void OpProcess(void* h,uint32_t*,uint16_t,const char*){int dt=SSS_READ(h)->i;SSS::Update(dt);}
+static bool g_readyToastShown=false;
+static void OpProcess(void* h,uint32_t*,uint16_t,const char*){
+ int dt=SSS_READ(h)->i;
+ SSS::Update(dt);
+ // This opcode is called by the CLEO loop only after its player-ready gate.
+ // Show the startup notification once, after gameplay has actually begun.
+ if(!g_readyToastShown && aml){
+  aml->ShowToast(false,"Secret Service System loaded");
+  g_readyToastShown=true;
+ }
+}
 static void OpDraw(void* h,uint32_t*,uint16_t,const char*){
  int type=SSS_READ(h)->i;int id=SSS_READ(h)->i;auto out=SSS_VAR(h);if(!out)return;
  if(type==AMOUNT_OF_DRAWITEMS){out->i=(int)Draw::m_DrawItems.size();return;}
@@ -56,6 +66,6 @@ extern "C" void OnModLoad(){
   ScreenGetWidth=(int(*)())aml->GetSym(game,"_Z17OS_ScreenGetWidthv");
   ScreenGetHeight=(int(*)())aml->GetSym(game,"_Z18OS_ScreenGetHeightv");
  }
- SSS::Init();if(aml)aml->ShowToast(false,"Secret Service System loaded");
+ SSS::Init();
 }
 extern "C" void OnModUnload(){}

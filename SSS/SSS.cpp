@@ -11,6 +11,7 @@ static bool g_menuOpen=false;
 static Window* g_welcomeWindow=nullptr;
 static CVector2D g_floatingPos={20.0f,365.0f};
 static CVector2D g_dragOffset={0.0f,0.0f};
+static CVector2D g_dragStartTouch={0.0f,0.0f};
 static bool g_draggingLauncher=false;
 static bool g_launcherMoved=false;
 static int g_assignmentsCompleted=0;
@@ -175,7 +176,7 @@ static void OpenWelcome() {
  g_welcomeWindow->position={365.0f,95.0f};
  g_welcomeWindow->showTitle=true;
  g_welcomeWindow->showPageControls=false;
- g_welcomeWindow->maxItemsPerPage=6;
+ g_welcomeWindow->maxItemsPerPage=8;
  g_welcomeWindow->AddText(1710);
  g_welcomeWindow->AddText(1714);
  g_welcomeWindow->AddText(1715);
@@ -209,7 +210,7 @@ void SSS::Init() {
  Menu::m_MainWindow->visible=false;
  Menu::m_MainWindow->showTitle=false;
  Menu::m_MainWindow->showPageControls=false;
- Menu::m_MainWindow->maxItemsPerPage=7;
+ Menu::m_MainWindow->maxItemsPerPage=8;
  auto* heading=Menu::m_MainWindow->AddText(1000);
  heading->text->color=CRGBA(218,181,103,255);
  heading->box->size.y=27.0f;
@@ -240,11 +241,11 @@ void SSS::Update(int dt) {
  Menu::Update(dt);
  CVector2D touch=Input::GetTouchPos();
  if(!g_menuOpen && Input::hasTouchBeenPressedThisFrame && Input::IsPointInsideRect(touch,g_floatingPos,g_floatingSize)) {
-  g_draggingLauncher=true;g_launcherMoved=false;g_dragOffset={touch.x-g_floatingPos.x,touch.y-g_floatingPos.y};
+  g_draggingLauncher=true;g_launcherMoved=false;g_dragStartTouch=touch;g_dragOffset={touch.x-g_floatingPos.x,touch.y-g_floatingPos.y};
  }
  if(g_draggingLauncher && Input::isTouchPressed) {
   CVector2D next={touch.x-g_dragOffset.x,touch.y-g_dragOffset.y};auto screen=Input::GetGTAScreenSize();
-  if(distanceBetweenTwoPoints(touch.x,touch.y,g_floatingPos.x+g_dragOffset.x,g_floatingPos.y+g_dragOffset.y)>8.0)g_launcherMoved=true;
+  if(distanceBetweenTwoPoints(touch.x,touch.y,g_dragStartTouch.x,g_dragStartTouch.y)>8.0)g_launcherMoved=true;
   g_floatingPos.x=std::max(0.0f,std::min(screen.x-g_floatingSize.x,next.x));
   g_floatingPos.y=std::max(0.0f,std::min(screen.y-g_floatingSize.y,next.y));
  }

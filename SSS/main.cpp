@@ -15,6 +15,7 @@ static cleo_ifs_t* g_cleo = nullptr;
 static ISAUtils* g_sautils = nullptr;
 static IBASS* g_bass = nullptr;
 static int g_touchWidgetIds[8] = {-1, -1, -1, -1, -1, -1, -1, -1};
+static CWidgetButton* g_touchWidgets[8] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr};
 static bool g_touchWidgetsReady = false;
 
 struct TouchRect { float x, y, w, h; };
@@ -31,7 +32,7 @@ static void CreateTouchWidgets()
             logger->Error("SSS could not allocate all native touch widgets");
             return;
         }
-        if (!g_sautils->CreateWidget(id, 0, 0, 1.0f, nullptr))
+        g_touchWidgets[i] = g_sautils->CreateWidget(id, 0, 0, 1.0f, nullptr);\n        if (!g_touchWidgets[i])
         {
             logger->Error("SSS failed to create an invisible touch widget");
             return;
@@ -52,11 +53,11 @@ static void PositionTouchWidgets(const TouchRect* rects, int count, float scaleX
             const TouchRect& r = rects[i];
             g_sautils->SetWidgetPos(g_touchWidgetIds[i],
                 r.x * scaleX, r.y * scaleY, r.w * scaleX, r.h * scaleY);
-            g_sautils->ToggleWidget(g_sautils->CreateWidget == nullptr ? nullptr : nullptr, false);
+            g_sautils->ToggleWidget(g_touchWidgets[i], true);
         }
         else
         {
-            g_sautils->ToggleWidget(g_sautils->CreateWidget == nullptr ? nullptr : nullptr, false);
+            g_sautils->ToggleWidget(g_touchWidgets[i], false);
         }
     }
 }

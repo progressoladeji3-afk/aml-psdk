@@ -170,6 +170,111 @@ bool ModConfig::StartGameWithRadio = false;
 void ModConfig::MakePaths()
 {
     CreateFolder(GetConfigFolder());
+
+    // Keep Danilo's original config layout. The SSS adaptation seeds its
+    // three field-office locations on first launch so the original
+    // PoliceDepartment/field-base subsystem never starts with an empty list.
+    const std::string dataFolder = GetConfigFolder() + "/data";
+    const std::string basesFolder = dataFolder + "/bases";
+    CreateFolder(dataFolder);
+    CreateFolder(basesFolder);
+
+    auto seedBase = [&basesFolder](const char* fileName, const char* contents) {
+        const std::string path = basesFolder + "/" + fileName;
+        if (ModConfig::FileExists(path)) return;
+        std::ofstream file(path.c_str(), std::ios::out | std::ios::trunc);
+        if (file.good()) file << contents;
+    };
+
+    seedBase("LS.ini", R"SSS([BASE]
+name = Los Santos Federal Field Office
+
+[PICKUP_DUTY]
+position.x = 253.4084
+position.y = 68.5503
+position.z = 1003.6406
+
+[PICKUP_EQUIPMENT]
+position.x = 253.7876
+position.y = 76.5393
+position.z = 1003.6406
+
+[PICKUP_PARTNER]
+position.x = 1541.6024
+position.y = -1657.0557
+position.z = 13.5595
+
+[SPAWN_VEHICLE]
+position.x = 0.0
+position.y = 0.0
+position.z = 0.0
+angle = 0.0
+
+[SCORCH_CRIMINAL]
+position.x = 1536.1325
+position.y = -1671.2093
+position.z = 13.3828
+)SSS");
+
+    seedBase("LV.ini", R"SSS([BASE]
+name = Las Venturas Federal Field Office
+
+[PICKUP_DUTY]
+position.x = 2289.97
+position.y = 2430.12
+position.z = 10.8203
+
+[PICKUP_EQUIPMENT]
+position.x = 2296.23
+position.y = 2431.9
+position.z = 10.8203
+
+[PICKUP_PARTNER]
+position.x = 2283.01
+position.y = 2428.05
+position.z = 10.8203
+
+[SPAWN_VEHICLE]
+position.x = 0.0
+position.y = 0.0
+position.z = 0.0
+angle = 0.0
+
+[SCORCH_CRIMINAL]
+position.x = 2300
+position.y = 2426.89
+position.z = 10.8203
+)SSS");
+
+    seedBase("SF.ini", R"SSS([BASE]
+name = San Fierro Federal Field Office
+
+[PICKUP_DUTY]
+position.x = -1613.45
+position.y = 716.852
+position.z = 13.407
+
+[PICKUP_EQUIPMENT]
+position.x = -1619.6
+position.y = 718.118
+position.z = 14.4323
+
+[PICKUP_PARTNER]
+position.x = -1604.39
+position.y = 721.145
+position.z = 11.7661
+
+[SPAWN_VEHICLE]
+position.x = 0.0
+position.y = 0.0
+position.z = 0.0
+angle = 0.0
+
+[SCORCH_CRIMINAL]
+position.x = -1626.1
+position.y = 726.745
+position.z = 14.4609
+)SSS");
 }
 
 bool ModConfig::DirExists(std::string path)

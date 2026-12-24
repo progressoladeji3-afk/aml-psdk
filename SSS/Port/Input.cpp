@@ -16,32 +16,24 @@ extern int (*ScreenGetHeight)();
 
 void Input::Update(float dt)
 {
-    hasTouchBeenPressedThisFrame = false;
-    hasTouchBeenReleasedThisFrame = false;
-
+    // CLEO sends all nine touch-point states immediately before PROCESS_SECRET_SERVICE_LIB.
+    // Derive the edge events here from the complete state snapshot. The old code
+    // cleared hasTouchBeenPressedThisFrame after CLEO had already set it, so
+    // buttons never received a press event and the floating entry point was inert.
     int numPresses = 0;
-
-    for (auto pair : touchStates)
+    for (auto& pair : touchStates)
     {
-        int id = pair.first;
-        auto touchData = &touchStates[id];
-
-        if (touchData->isPressed)
+        if (pair.second.isPressed)
         {
-            numPresses++;
-            touchData->timePressed += dt;
+            ++numPresses;
+            pair.second.timePressed += (int)dt;
         }
     }
 
-    if (isTouchPressed)
-    {
-        if (numPresses == 0)
-        {
-            isTouchPressed = false;
-            //Log::file << "Input: Touch released" << std::endl;
-            hasTouchBeenReleasedThisFrame = true;
-        }
-    }
+    const bool nowPressed = numPresses > 0;
+    hasTouchBeenPressedThisFrame = nowPressed && !isTouchPressed;
+    hasTouchBeenReleasedThisFrame = !nowPressed && isTouchPressed;
+    isTouchPressed = nowPressed;
 }
 
 CVector2D Input::GetScreenSize()
@@ -95,16 +87,8 @@ void Input::SetTouchState(int touchId, bool pressed)
         touchStates[touchId].timePressed = 0;
     }
 
-    if (pressed)
-    {
-        if (!Input::isTouchPressed)
-        {
-            isTouchPressed = true;
-            hasTouchBeenPressedThisFrame = true;
-
-            //Log::file << "Input: Touch pressed" << std::endl;
-        }
-    }
+    // Press/release edges are calculated once per frame in Update(), after CLEO
+    // has supplied the full nine-point touch snapshot.
 }
 
 bool Input::IsPointInsideRect(CVector2D pos, CVector2D rectPos, CVector2D rectSize)

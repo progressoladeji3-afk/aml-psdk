@@ -14,7 +14,7 @@ LOCAL_SRC_FILES := main.cpp \
     ../DaniloSource/ModPolicia/mod/logger.cpp \
     ../DaniloSource/ModPolicia/mod/config.cpp \
     ../DaniloSource/ModPolicia/Log.cpp \
-    ../DaniloSource/ModPolicia/Mod.cpp \
+    Port/Mod.cpp \
     ../DaniloSource/ModPolicia/menu/Draw.cpp \
     ../DaniloSource/ModPolicia/menu/Menu.cpp \
     ../DaniloSource/ModPolicia/menu/Item.cpp \
@@ -34,7 +34,7 @@ LOCAL_SRC_FILES := main.cpp \
     ../DaniloSource/ModPolicia/Vehicle.cpp \
     ../DaniloSource/ModPolicia/Vehicles.cpp \
     ../DaniloSource/ModPolicia/Chase.cpp \
-    ../DaniloSource/ModPolicia/ModConfig.cpp \
+    Port/ModConfig.cpp \
     ../DaniloSource/ModPolicia/windows/WindowBackup.cpp \
     ../DaniloSource/ModPolicia/Callouts.cpp \
     ../DaniloSource/ModPolicia/windows/WindowCarMenu.cpp \

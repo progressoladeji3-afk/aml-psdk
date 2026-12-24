@@ -215,8 +215,11 @@ void SSS::Update(int dt) {
  }
  Menu::Draw();
  if(!g_menuOpen) {
-  Draw::DrawBoxWithText(1701,0,0,g_floatingPos,g_floatingSize,
-    CRGBA(8,20,36,245),CRGBA(218,181,103,255),eTextAlign::ALIGN_CENTER);
+  Draw::DrawBox(g_floatingPos,g_floatingSize,CRGBA(8,20,36,245));
+  Draw::DrawGxtText(1701,0,0,{g_floatingPos.x+g_floatingSize.x/2.0f,g_floatingPos.y+17.0f},
+    CRGBA(218,181,103,255),eTextAlign::ALIGN_CENTER);
+  Draw::DrawGxtText(1702,0,0,{g_floatingPos.x+g_floatingSize.x/2.0f,g_floatingPos.y+36.0f},
+    CRGBA(232,232,232,255),eTextAlign::ALIGN_CENTER);
  }
 }
 bool SSS::IsInitialized(){return g_initialized;}

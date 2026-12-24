@@ -30,7 +30,7 @@ jobs:
       - name: Verify native library
         run: |
           test -s build/libs/armeabi-v7a/libSSS.so
-          llvm-readelf -h build/libs/armeabi-v7a/libSSS.so | grep -E 'Class:.*ELF32|Machine:.*ARM'
+          readelf -h build/libs/armeabi-v7a/libSSS.so | grep -E 'Class:.*ELF32|Machine:.*ARM'
       - name: Assemble development package
         run: |
           mkdir -p package/cleo/secretservicesystem

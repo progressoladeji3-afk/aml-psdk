@@ -339,16 +339,16 @@ namespace SecretServiceUI
         }
         if(g_screen == Screen::CareerMenu)
         {
-            if(x >= 325.0f && x <= 354.0f && y >= 55.0f && y <= 96.0f)
+            if(x >= 326.0f && x <= 354.0f && y >= 64.0f && y <= 105.0f)
                 return TouchTarget::CloseButton;
             if(x >= 31.0f && x <= 360.0f)
             {
-                if(y >= 142.0f && y <= 180.0f) return TouchTarget::CareerProfile;
-                if(y >= 184.0f && y <= 222.0f) return TouchTarget::ActiveAssignment;
-                if(y >= 226.0f && y <= 264.0f) return TouchTarget::AgentCommands;
-                if(y >= 268.0f && y <= 306.0f) return TouchTarget::RadioDispatch;
-                if(y >= 310.0f && y <= 348.0f) return TouchTarget::DepartmentServices;
-                if(y >= 352.0f && y <= 390.0f) return TouchTarget::CloseMenu;
+                if(y >= 128.0f && y <= 163.0f) return TouchTarget::CareerProfile;
+                if(y >= 167.0f && y <= 202.0f) return TouchTarget::ActiveAssignment;
+                if(y >= 206.0f && y <= 241.0f) return TouchTarget::AgentCommands;
+                if(y >= 245.0f && y <= 280.0f) return TouchTarget::RadioDispatch;
+                if(y >= 284.0f && y <= 319.0f) return TouchTarget::DepartmentServices;
+                if(y >= 323.0f && y <= 358.0f) return TouchTarget::CloseMenu;
             }
             return TouchTarget::None;
         }
@@ -502,17 +502,17 @@ namespace SecretServiceUI
         const CRGBA muted(225, 231, 239, 255);
 
         // Compact Mod-Policia-inspired command card: gameplay remains visible.
-        DrawRect(20, 48, 368, 400, gold);
-        DrawRect(24, 52, 364, 396, navy);
+        DrawRect(20, 58, 360, 370, gold);
+        DrawRect(24, 62, 356, 366, navy);
 
         // Short masthead with a dedicated emblem compartment.
-        DrawRect(28, 56, 360, 132, blue);
-        DrawRect(34, 61, 98, 127, navy);
-        DrawOfficialLogo(37, 64, 58, 60);
-        DrawTextPx(111, 68, "U.S. SECRET SERVICE", 54.0f, white);
-        DrawTextPx(112, 101, "CAREER COMMAND", 62.0f, goldBright);
+        DrawRect(28, 66, 352, 122, blue);
+        DrawRect(34, 70, 94, 118, navy);
+        DrawOfficialLogo(37, 72, 54, 44);
+        DrawTextPx(105, 73, "U.S. SECRET SERVICE", 54.0f, white);
+        DrawTextPx(106, 96, "CAREER COMMAND", 62.0f, goldBright);
 
-        const float rowTop[6] = {142, 184, 226, 268, 310, 352};
+        const float rowTop[6] = {128, 167, 206, 245, 284, 323};
         const char* labels[6] = {
             "CAREER PROFILE",
             "ACTIVE ASSIGNMENT",
@@ -527,26 +527,26 @@ namespace SecretServiceUI
         {
             const float top = rowTop[i];
             const CRGBA& fill = (g_selectedEntry == i) ? selected : ((i % 2) ? rowAlt : row);
-            DrawRect(34, top, 354, top + 38, gold);
-            DrawRect(36, top + 2, 352, top + 36, fill);
-            DrawRect(41, top + 5, 77, top + 33, navy);
-            DrawTextPx(45, top + 11, icons[i], 28.0f, goldBright);
-            DrawRect(83, top + 5, 86, top + 33, gold);
+            DrawRect(34, top, 346, top + 35, gold);
+            DrawRect(36, top + 2, 344, top + 33, fill);
+            DrawRect(41, top + 5, 75, top + 30, navy);
+            DrawTextPx(44, top + 10, icons[i], 25.0f, goldBright);
+            DrawRect(81, top + 5, 84, top + 30, gold);
 
             const bool locked = (i == 2 && g_career.rank < 2) ||
                                 (i == 4 && g_career.rank < 3);
-            DrawTextPx(98, top + 7, labels[i], 42.0f,
+            DrawTextPx(94, top + 7, labels[i], 42.0f,
                        locked ? CRGBA(174, 188, 205, 255) : white);
 
             if(locked)
             {
-                DrawRect(294, top + 7, 346, top + 31, navy);
-                DrawTextPx(299, top + 11, i == 2 ? "RANK 2" : "RANK 3", 22.0f, goldBright);
+                DrawRect(288, top + 6, 338, top + 29, navy);
+                DrawTextPx(293, top + 10, i == 2 ? "RANK 2" : "RANK 3", 20.0f, goldBright);
             }
         }
 
         if(g_statusNotice)
-            DrawTextPx(30, 22, g_statusNotice, 24.0f, goldBright);
+            DrawTextPx(30, 36, g_statusNotice, 24.0f, goldBright);
     }
 
     static void DrawRecruitmentScreen()

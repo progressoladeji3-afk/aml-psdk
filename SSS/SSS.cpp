@@ -4,6 +4,7 @@
 #include "Input.h"
 #include "../DaniloSource/ModPolicia/menu/Menu.h"
 #include "../DaniloSource/ModPolicia/menu/Draw.h"
+#include "../ModPolicia/mod/amlmod.h"
 
 static bool g_initialized=false;
 static bool g_applicationSubmitted=false;
@@ -19,6 +20,37 @@ static bool g_statusAlerts=true;
 static int g_recruitmentTrack=0;
 static int g_careerGrade=0;
 static int g_assignmentType=0;
+
+static std::string DataFilePath() {
+ if(!aml)return std::string();
+ const char* root=aml->GetDataPath();
+ if(!root||!root[0])return std::string();
+ return std::string(root)+"/SSS_Career.dat";
+}
+static void SaveCareerData() {
+ const std::string path=DataFilePath();
+ if(path.empty())return;
+ std::ofstream out(path.c_str(),std::ios::out|std::ios::trunc);
+ if(!out)return;
+ out<<g_applicationSubmitted<<' '<<g_onDuty<<' '<<g_assignmentActive<<' '
+    <<g_operationsSupport<<' '<<g_dispatchServices<<' '<<g_vehicleRequests<<' '
+    <<g_firearmsQualified<<' '<<g_drivingQualified<<' '<<g_firstAidQualified<<' '
+    <<g_statusAlerts<<' '<<g_recruitmentTrack<<' '<<g_careerGrade<<' '<<g_assignmentType;
+}
+static void LoadCareerData() {
+ const std::string path=DataFilePath();
+ if(path.empty())return;
+ std::ifstream in(path.c_str());
+ if(!in)return;
+ in>>g_applicationSubmitted>>g_onDuty>>g_assignmentActive
+   >>g_operationsSupport>>g_dispatchServices>>g_vehicleRequests
+   >>g_firearmsQualified>>g_drivingQualified>>g_firstAidQualified
+   >>g_statusAlerts>>g_recruitmentTrack>>g_careerGrade>>g_assignmentType;
+ if(!in)return;
+ g_recruitmentTrack=std::max(0,std::min(2,g_recruitmentTrack));
+ g_careerGrade=std::max(0,std::min(3,g_careerGrade));
+ g_assignmentType=std::max(0,std::min(2,g_assignmentType));
+}
 
 static void Notify(int id) {
  if(g_statusAlerts) Menu::ShowPopup(id,0,0,2400,250.0f);
@@ -36,13 +68,13 @@ static void BuildRecruitment() {
  Window* p=AddPage(1010);
  p->AddText(1110);
  auto* apply=p->AddCheckbox(1111,&g_applicationSubmitted);
- apply->onValueChange=[](){Notify(g_applicationSubmitted?1910:1911);};
+ apply->onValueChange=[](){Notify(g_applicationSubmitted?1910:1911);SaveCareerData();};
  auto* track=p->AddOptions(1112);
  track->AddOption(1113,1,0);
  track->AddOption(1114,2,0);
  track->AddOption(1115,3,0);
  track->optionsValue=g_recruitmentTrack;
- track->onValueChange=[track](){g_recruitmentTrack=track->optionsValue;Notify(1912);};
+ track->onValueChange=[track](){g_recruitmentTrack=track->optionsValue;Notify(1912);SaveCareerData();};
  p->AddText(1116);
 }
 static void BuildCareer() {
@@ -54,9 +86,9 @@ static void BuildCareer() {
  grade->AddOption(1214,3,0);
  grade->AddOption(1215,4,0);
  grade->optionsValue=g_careerGrade;
- grade->onValueChange=[grade](){g_careerGrade=grade->optionsValue;Notify(1920);};
+ grade->onValueChange=[grade](){g_careerGrade=grade->optionsValue;Notify(1920);SaveCareerData();};
  auto* duty=p->AddCheckbox(1216,&g_onDuty);
- duty->onValueChange=[](){Notify(g_onDuty?1921:1922);};
+ duty->onValueChange=[](){Notify(g_onDuty?1921:1922);SaveCareerData();};
 }
 static void BuildAssignment() {
  Window* p=AddPage(1030);
@@ -66,48 +98,49 @@ static void BuildAssignment() {
  type->AddOption(1313,2,0);
  type->AddOption(1314,3,0);
  type->optionsValue=g_assignmentType;
- type->onValueChange=[type](){g_assignmentType=type->optionsValue;Notify(1930);};
+ type->onValueChange=[type](){g_assignmentType=type->optionsValue;Notify(1930);SaveCareerData();};
  auto* active=p->AddCheckbox(1315,&g_assignmentActive);
- active->onValueChange=[](){Notify(g_assignmentActive?1931:1932);};
+ active->onValueChange=[](){Notify(g_assignmentActive?1931:1932);SaveCareerData();};
  auto* clear=p->AddButton(1316);
- clear->onClick=[](){g_assignmentActive=false;Notify(1933);};
+ clear->onClick=[](){g_assignmentActive=false;Notify(1933);SaveCareerData();};
 }
 static void BuildServices() {
  Window* p=AddPage(1040);
  p->AddText(1410);
  auto* ops=p->AddCheckbox(1411,&g_operationsSupport);
- ops->onValueChange=[](){Notify(g_operationsSupport?1940:1941);};
+ ops->onValueChange=[](){Notify(g_operationsSupport?1940:1941);SaveCareerData();};
  auto* dispatch=p->AddCheckbox(1412,&g_dispatchServices);
- dispatch->onValueChange=[](){Notify(g_dispatchServices?1942:1943);};
+ dispatch->onValueChange=[](){Notify(g_dispatchServices?1942:1943);SaveCareerData();};
  auto* vehicles=p->AddCheckbox(1413,&g_vehicleRequests);
- vehicles->onValueChange=[](){Notify(g_vehicleRequests?1944:1945);};
+ vehicles->onValueChange=[](){Notify(g_vehicleRequests?1944:1945);SaveCareerData();};
 }
 static void BuildTraining() {
  Window* p=AddPage(1050);
  p->AddText(1510);
  auto* firearms=p->AddCheckbox(1511,&g_firearmsQualified);
- firearms->onValueChange=[](){Notify(g_firearmsQualified?1950:1951);};
+ firearms->onValueChange=[](){Notify(g_firearmsQualified?1950:1951);SaveCareerData();};
  auto* driving=p->AddCheckbox(1512,&g_drivingQualified);
- driving->onValueChange=[](){Notify(g_drivingQualified?1952:1953);};
+ driving->onValueChange=[](){Notify(g_drivingQualified?1952:1953);SaveCareerData();};
  auto* firstAid=p->AddCheckbox(1513,&g_firstAidQualified);
- firstAid->onValueChange=[](){Notify(g_firstAidQualified?1954:1955);};
+ firstAid->onValueChange=[](){Notify(g_firstAidQualified?1954:1955);SaveCareerData();};
 }
 static void BuildSettings() {
  Window* p=AddPage(1060);
  p->AddText(1610);
  auto* alerts=p->AddCheckbox(1611,&g_statusAlerts);
- alerts->onValueChange=[](){if(g_statusAlerts)Notify(1960);};
+ alerts->onValueChange=[](){if(g_statusAlerts)Notify(1960);SaveCareerData();};
  auto* reset=p->AddButton(1612);
  reset->onClick=[](){
   g_applicationSubmitted=false;g_onDuty=false;g_assignmentActive=false;
   g_operationsSupport=true;g_dispatchServices=true;g_vehicleRequests=false;
   g_firearmsQualified=false;g_drivingQualified=false;g_firstAidQualified=false;
   g_recruitmentTrack=0;g_careerGrade=0;g_assignmentType=0;
-  Notify(1961);
+  SaveCareerData();Notify(1961);
  };
 }
 void SSS::Init() {
  if(g_initialized)return;
+ LoadCareerData();
  Menu::m_StyleId=0;
  Menu::m_Styles[0].COLOR_BUTTON_DEFAULT=CRGBA(18,34,55,255);
  Menu::m_Styles[0].COLOR_BUTTON_SECONDARY=CRGBA(177,139,62,255);

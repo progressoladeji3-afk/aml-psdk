@@ -22,6 +22,9 @@ CVector2D* m_vecCachedPos=nullptr;
 int (*ScreenGetWidth)()=nullptr;
 int (*ScreenGetHeight)()=nullptr;
 static bool g_readyToastShown=false;
+static bool g_drawOpcodeSeen=false;
+static bool g_touchOpcodeSeen=false;
+static void SSSLog(const char* message){ if(g_cleo && g_cleo->PrintToCleoLog) g_cleo->PrintToCleoLog(message); }
 static void OpProcess(void* h,uint32_t*,uint16_t,const char*){
  int dt=SSS_READ(h)->i;
  SSS::Update(dt);
@@ -33,6 +36,7 @@ static void OpProcess(void* h,uint32_t*,uint16_t,const char*){
  }
 }
 static void OpDraw(void* h,uint32_t*,uint16_t,const char*){
+ if(!g_drawOpcodeSeen){g_drawOpcodeSeen=true;SSSLog("SSS: draw opcode reached");}
  int type=SSS_READ(h)->i;int id=SSS_READ(h)->i;auto out=SSS_VAR(h);if(!out)return;
  if(type==AMOUNT_OF_DRAWITEMS){out->i=(int)Draw::m_DrawItems.size();return;}
  if(type==MENU_OFFSET_X){out->f=Menu::m_MenuOffset.x;return;}
@@ -49,8 +53,8 @@ static void OpDraw(void* h,uint32_t*,uint16_t,const char*){
  default:out->i=0;break;
  }
 }
-static void OpTouch(void*h,uint32_t*,uint16_t,const char*){int id=SSS_READ(h)->i;int state=SSS_READ(h)->i;Input::SetTouchState(id,state==1);}
-static void OpLog(void*h,uint32_t*,uint16_t,const char*){(void)SSS_READ(h)->i;}
+static void OpTouch(void*h,uint32_t*,uint16_t,const char*){if(!g_touchOpcodeSeen){g_touchOpcodeSeen=true;SSSLog("SSS: touch opcode reached");} int id=SSS_READ(h)->i;int state=SSS_READ(h)->i;Input::SetTouchState(id,state==1);}
+static void OpLog(void*h,uint32_t*,uint16_t,const char*){int stage=SSS_READ(h)->i; char message[96]; std::snprintf(message,sizeof(message),"SSS: CLEO stage %d",stage); SSSLog(message);}
 extern "C" void OnModLoad(){
  g_cleo=(cleo_ifs_t*)GetInterface("CLEO");
  g_sautils=(ISAUtils*)GetInterface("SAUtils");

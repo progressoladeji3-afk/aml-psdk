@@ -29,10 +29,8 @@ jobs:
         run: sdkmanager "ndk;27.2.12479018"
 
       - name: Build libSSS.so
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
         run: |
-          "${ANDROID_NDK_HOME}/ndk-build" \
+          "$ANDROID_HOME/ndk/27.2.12479018/ndk-build" \
             NDK_PROJECT_PATH=. \
             APP_BUILD_SCRIPT=SSS/Android.mk \
             NDK_APPLICATION_MK=SSS/Application.mk \

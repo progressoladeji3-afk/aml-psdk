@@ -7,6 +7,10 @@
 #include "../DaniloSource/ModPolicia/mod/amlmod.h"
 
 static bool g_initialized=false;
+static bool g_menuOpen=false;
+static Window* g_welcomeWindow=nullptr;
+static const CVector2D g_floatingPos={20.0f,365.0f};
+static const CVector2D g_floatingSize={190.0f,48.0f};
 static bool g_applicationSubmitted=false;
 static bool g_onDuty=false;
 static bool g_assignmentActive=false;
@@ -138,6 +142,31 @@ static void BuildSettings() {
   SaveCareerData();Notify(1961);
  };
 }
+static void CloseInterface() {
+ Menu::RemoveAllWindows();
+ Menu::m_MainWindow->visible=false;
+ g_welcomeWindow=nullptr;
+ g_menuOpen=false;
+}
+static void OpenWelcome() {
+ if(g_menuOpen)return;
+ g_menuOpen=true;
+ g_welcomeWindow=Menu::AddWindow(1700,Menu::m_MainWindow);
+ g_welcomeWindow->width=300.0f;
+ g_welcomeWindow->position={365.0f,95.0f};
+ g_welcomeWindow->showTitle=true;
+ g_welcomeWindow->showPageControls=false;
+ g_welcomeWindow->maxItemsPerPage=6;
+ g_welcomeWindow->AddText(1710);
+ g_welcomeWindow->AddText(1711);
+ auto* accept=g_welcomeWindow->AddButton(1712);
+ accept->onClick=[](){
+  if(g_welcomeWindow){g_welcomeWindow->RemoveThisWindow();g_welcomeWindow=nullptr;}
+  Menu::m_MainWindow->visible=true;
+ };
+ auto* decline=g_welcomeWindow->AddButton(1713,CRGBA(95,35,35,255));
+ decline->onClick=[](){CloseInterface();};
+}
 void SSS::Init() {
  if(g_initialized)return;
  LoadCareerData();
@@ -149,6 +178,7 @@ void SSS::Init() {
  Menu::m_MenuOffset={0.0f,0.0f};
  Menu::m_MainWindow->width=260.0f;
  Menu::m_MainWindow->position={385.0f,105.0f};
+ Menu::m_MainWindow->visible=false;
  Menu::m_MainWindow->showTitle=false;
  Menu::m_MainWindow->showPageControls=false;
  Menu::m_MainWindow->maxItemsPerPage=7;
@@ -163,6 +193,8 @@ void SSS::Init() {
   button->box->color=CRGBA(18,34,55,255);
   button->onClick=builders[i];
  }
+ auto* close=Menu::m_MainWindow->AddButton(1007,CRGBA(95,35,35,255));
+ close->onClick=[](){CloseInterface();};
  g_initialized=true;
  Log::Level(LOG_BOTH)<<"SSS Main Career Command initialised"<<std::endl;
 }
@@ -174,6 +206,14 @@ void SSS::Update(int dt) {
  Draw::m_DrawItems.clear();
  Input::Update((float)dt);
  Menu::Update(dt);
+ if(!g_menuOpen && Input::hasTouchBeenPressedThisFrame &&
+    Input::IsPointInsideRect(Input::GetTouchPos(),g_floatingPos,g_floatingSize)) {
+  OpenWelcome();
+ }
  Menu::Draw();
+ if(!g_menuOpen) {
+  Draw::DrawBoxWithText(1701,0,0,g_floatingPos,g_floatingSize,
+    CRGBA(8,20,36,245),CRGBA(218,181,103,255),eTextAlign::ALIGN_CENTER);
+ }
 }
 bool SSS::IsInitialized(){return g_initialized;}

@@ -3,7 +3,9 @@
 #include <cleo.h>
 #include <isautils.h>
 #include <ibass.h>
+#include <dlfcn.h>
 
+#include "SimpleGTA.h"
 #include "SSSMenu.h"
 
 MYMODCFG(net.progressoladeji3.secretservicesystem, SSS, 0.1, ProgressOladeji)
@@ -11,6 +13,9 @@ MYMODCFG(net.progressoladeji3.secretservicesystem, SSS, 0.1, ProgressOladeji)
 static cleo_ifs_t* g_cleo = nullptr;
 static ISAUtils* g_sautils = nullptr;
 static IBASS* g_bass = nullptr;
+static CVector2D* g_touchPosition = nullptr;
+static int (*g_screenWidth)() = nullptr;
+static int (*g_screenHeight)() = nullptr;
 
 static void SSS_SEND_TOUCH(void* script, uint32_t*, uint16_t, const char*)
 {
@@ -20,16 +25,19 @@ static void SSS_SEND_TOUCH(void* script, uint32_t*, uint16_t, const char*)
     const int state = g_cleo->ReadParam(script)->i;
     (void)touchId;
 
-    // Coordinates are supplied by the companion CLEO touch bridge in GTA's 1030x448 space.
-    static float touchX = 0.0f;
-    static float touchY = 0.0f;
-    SSS::GetMenu().SetTouch({touchX, touchY, state == 1});
+    if (!g_touchPosition || !g_screenWidth || !g_screenHeight) return;
+    const float sx = static_cast<float>(g_screenWidth());
+    const float sy = static_cast<float>(g_screenHeight());
+    if (sx <= 0.0f || sy <= 0.0f) return;
+
+    // Convert Android touch coordinates to GTA's logical 1030x448 menu space.
+    const float x = g_touchPosition->x / (sx / 1030.0f);
+    const float y = g_touchPosition->y / (sy / 448.0f);
+    SSS::GetMenu().SetTouch({x, y, state == 1});
 }
 
 static void SSS_RENDER(void*)
 {
-    // The menu state machine updates on SAUtils' in-game menu render pass.
-    // Native RenderWare drawing is the next integration layer; no external menu plugin is used.
     SSS::GetMenu().Update();
 }
 
@@ -51,9 +59,26 @@ extern "C" void OnModLoad()
         return;
     }
 
+    void* gta = dlopen("libGTASA.so", RTLD_LAZY);
+    if (!gta)
+    {
+        logger->Error("SSS could not open libGTASA.so");
+        return;
+    }
+
+    g_touchPosition = static_cast<CVector2D*>(aml->GetSym(gta, "_ZN15CTouchInterface14m_vecCachedPosE"));
+    g_screenWidth = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z17OS_ScreenGetWidthv"));
+    g_screenHeight = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z18OS_ScreenGetHeightv"));
+
+    if (!g_touchPosition || !g_screenWidth || !g_screenHeight)
+    {
+        logger->Error("SSS could not resolve GTA touch/screen symbols");
+        return;
+    }
+
     g_cleo->RegisterOpcode(0x0F30, SSS_SEND_TOUCH);
     g_cleo->RegisterOpcodeFunction("SSS_SEND_TOUCH", SSS_SEND_TOUCH);
     g_sautils->AddOnRenderListener(ROfType_Menu, SSS_RENDER);
 
-    logger->Info("SSS loaded. Native menu core active; MenuVSL is not loaded.");
+    logger->Info("SSS native input core loaded. MenuVSL is not loaded.");
 }

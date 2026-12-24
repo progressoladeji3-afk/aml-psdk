@@ -70,17 +70,17 @@ void Item::Update()
 
 	if (isPointerOver)
 	{
-		// Activate on the initial press while the pointer is inside the
-		// rendered item bounds. waitingForTouchRelease prevents the press
-		// that opened a child window from activating an item behind it.
-		if (Input::hasTouchBeenPressedThisFrame && !waitingForTouchRelease)
+		//if (Input::hasTouchBeenPressedThisFrame && onClick && type == eItemType::ITEM_BUTTON) onClick();
+		if (Input::hasTouchBeenReleasedThisFrame && !waitingForTouchRelease)
 		{
 			if (type == eItemType::ITEM_BUTTON || type == eItemType::CHECKBOX)
-			{
+			{	
 				hasPressedThisFrame = true;
-				if (onClick) onClick();
+
+				if(onClick) onClick();
 			}
 		}
+
 		if (!isPressed)
 		{
 			isPressed = true;

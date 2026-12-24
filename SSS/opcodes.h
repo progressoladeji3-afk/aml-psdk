@@ -3,6 +3,7 @@
 #include "cleo.h"
 
 #include <mod/logger.h>
+#include <mod/amlmod.h>
 
 #include "menu/Draw.h"
 #include "menu/Menu.h"
@@ -34,9 +35,18 @@ __decl_op(GET_SSS_DRAW_ITEM_INFO, 0x0F21); // 0F21=3,%3g% = get_draw_item_info %
 __decl_op(SEND_SSS_TOUCH_STATE, 0x0F22); //0F22=2,send_touch_state %1d% state %2d%
 __decl_op(ADD_SSS_LOG_MESSAGE, 0x0F23); //0F23=1,add_log_message %1d%
 
+static bool g_sssReadyToastShown = false;
+
 static void PROCESS_SECRET_SERVICE_LIB(__handler_params)
 {
     int dt = __readParam(handle)->i;
+
+    // CLEO enters this handler only after the SSS script's player-ready gate.
+    if (!g_sssReadyToastShown && aml)
+    {
+        aml->ShowToast(false, "Secret Service System loaded");
+        g_sssReadyToastShown = true;
+    }
     
     //Log::file << "PROCESS_MENU_VSL_LIB dt=" << dt << std::endl;
     //logger->Info("PROCESS_MENU_VSL_LIB dt=%d", dt);

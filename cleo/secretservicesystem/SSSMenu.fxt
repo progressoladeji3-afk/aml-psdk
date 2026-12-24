@@ -1,0 +1,17 @@
+SSFX0 ~1~
+SSFX1 Agent Profile
+SSFX2 Operations
+SSFX3 Communications
+SSFX4 System Settings
+SSFX10 Agent Profile
+SSFX11 Status: Initialisation pending
+SSFX12 Department: Secret Service
+SSFX20 Operations
+SSFX21 Operational modules are being prepared
+SSFX22 No active assignment loaded
+SSFX30 Communications
+SSFX31 Dispatch connection: Not configured
+SSFX32 Radio services: Not configured
+SSFX40 System Settings
+SSFX41 Interface settings
+SSFX42 Version 0.1.0

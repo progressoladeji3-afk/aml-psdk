@@ -1,0 +1,46 @@
+name: Build Secret Service System
+on:
+  push:
+    branches: [danilo-source-port]
+    paths:
+      - 'SSS/**'
+      - 'ModPolicia/menu/**'
+      - 'ModPolicia/Log.*'
+      - 'ModPolicia/Input.*'
+      - 'include/**'
+      - '.github/workflows/build-sss.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: android-actions/setup-android@v3
+      - name: Install Android NDK
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "ndk;27.2.12479018"
+      - name: Build armeabi-v7a library
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          "$ANDROID_NDK_HOME/ndk-build" NDK_PROJECT_PATH=. APP_BUILD_SCRIPT=SSS/Android.mk NDK_APPLICATION_MK=SSS/Application.mk NDK_OUT=build/obj NDK_LIBS_OUT=build/libs
+      - name: Assemble development package
+        run: |
+          mkdir -p package/cleo/secretservicesystem
+          cp build/libs/armeabi-v7a/libSSS.so package/
+          cp cleo/secretservicesystem/SSSMenu.txt cleo/secretservicesystem/SSSMenu.fxt package/cleo/secretservicesystem/
+          cat > package/INSTALL.txt <<'EOF'
+          Secret Service System - Android development package
+          Copy libSSS.so into the AML mods directory.
+          Compile SSSMenu.txt with a CLEO-compatible compiler to produce SSSMenu.csa, then install the compiled script in CLEO.
+          Install SSSMenu.fxt in the game's supported FXT text resource location.
+          Required dependencies: AML, CLEO, SAUtils and BASS.
+          This workflow builds the native library; it does not compile CLEO scripts or create an APK.
+          EOF
+          cd package && zip -r ../SSS-Android-Development.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SSS-Android-Development
+          path: SSS-Android-Development.zip

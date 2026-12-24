@@ -16,29 +16,36 @@ extern int (*ScreenGetHeight)();
 
 void Input::Update(float dt)
 {
-    // CLEO sends all nine touch-point states immediately before PROCESS_SECRET_SERVICE_LIB.
-    // Derive the edge events here from the complete state snapshot. The old code
-    // cleared hasTouchBeenPressedThisFrame after CLEO had already set it, so
-    // buttons never received a press event and the floating entry point was inert.
+    hasTouchBeenPressedThisFrame = false;
+    hasTouchBeenReleasedThisFrame = false;
+
     int numPresses = 0;
-    for (auto& pair : touchStates)
+
+    for (auto pair : touchStates)
     {
-        if (pair.second.isPressed)
+        int id = pair.first;
+        auto touchData = &touchStates[id];
+
+        if (touchData->isPressed)
         {
-            ++numPresses;
-            pair.second.timePressed += (int)dt;
+            numPresses++;
+            touchData->timePressed += dt;
         }
     }
 
-    const bool nowPressed = numPresses > 0;
-    hasTouchBeenPressedThisFrame = nowPressed && !isTouchPressed;
-    hasTouchBeenReleasedThisFrame = !nowPressed && isTouchPressed;
-    isTouchPressed = nowPressed;
+    if (isTouchPressed)
+    {
+        if (numPresses == 0)
+        {
+            isTouchPressed = false;
+            //Log::file << "Input: Touch released" << std::endl;
+            hasTouchBeenReleasedThisFrame = true;
+        }
+    }
 }
 
 CVector2D Input::GetScreenSize()
 {
-    // Match Danilo's original Mod Polícia coordinate conversion exactly.
     return { (float)ScreenGetWidth(), (float)ScreenGetHeight() };
 }
 
@@ -84,8 +91,16 @@ void Input::SetTouchState(int touchId, bool pressed)
         touchStates[touchId].timePressed = 0;
     }
 
-    // Press/release edges are calculated once per frame in Update(), after CLEO
-    // has supplied the full nine-point touch snapshot.
+    if (pressed)
+    {
+        if (!Input::isTouchPressed)
+        {
+            isTouchPressed = true;
+            hasTouchBeenPressedThisFrame = true;
+
+            //Log::file << "Input: Touch pressed" << std::endl;
+        }
+    }
 }
 
 bool Input::IsPointInsideRect(CVector2D pos, CVector2D rectPos, CVector2D rectSize)

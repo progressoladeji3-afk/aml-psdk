@@ -1,0 +1,50 @@
+name: Build Secret Service System
+
+on:
+  push:
+    branches:
+      - danilo-source-port
+    paths:
+      - "SSS/**"
+      - "DaniloSource/include/**"
+      - ".github/workflows/build-sss.yml"
+  pull_request:
+    paths:
+      - "SSS/**"
+      - "DaniloSource/include/**"
+      - ".github/workflows/build-sss.yml"
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Build libSSS.so
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.2.12479018
+        run: |
+          "${ANDROID_NDK_HOME}/ndk-build" \
+            NDK_PROJECT_PATH=. \
+            APP_BUILD_SCRIPT=SSS/Android.mk \
+            NDK_APPLICATION_MK=SSS/Application.mk \
+            NDK_OUT=/tmp/sss-obj \
+            NDK_LIBS_OUT=/tmp/sss-libs
+
+      - name: Verify output
+        run: test -f /tmp/sss-libs/armeabi-v7a/libSSS.so
+
+      - name: Upload libSSS.so
+        uses: actions/upload-artifact@v4
+        with:
+          name: libSSS-armeabi-v7a
+          path: /tmp/sss-libs/armeabi-v7a/libSSS.so
+          if-no-files-found: error

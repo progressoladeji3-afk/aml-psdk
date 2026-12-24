@@ -34,11 +34,18 @@ jobs:
           $outputDir = Join-Path $PWD 'build/cleo'
           New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
           $output = Join-Path $outputDir 'SSSMenu.csa'
-          & $env:SANNY_EXE --compile $source $output --game sa_mobile --no-splash
+          $process = Start-Process -FilePath $env:SANNY_EXE -ArgumentList @('--game','sa_mobile','--compile',"`"$source`"","`"$output`"",'--no-splash') -Wait -PassThru -NoNewWindow
+          Write-Host "Sanny Builder process exit code: $($process.ExitCode)"
           if (-not (Test-Path $output) -or (Get-Item $output).Length -lt 64) {
-            $logs = Get-ChildItem -Path (Split-Path $env:SANNY_EXE) -Filter 'compile.log' -Recurse -ErrorAction SilentlyContinue
-            foreach ($log in $logs) { Get-Content $log.FullName }
-            throw 'Sanny Builder did not produce a valid SSSMenu.csa. See compiler output above.'
+            Write-Host 'Files created in the workspace:'
+            Get-ChildItem -Path $PWD -Recurse -File | Where-Object { $_.Extension -in '.csa','.cs','.log' } | Select-Object -ExpandProperty FullName
+            foreach ($root in @($PWD,$env:APPDATA,$env:LOCALAPPDATA,$env:TEMP,(Split-Path $env:SANNY_EXE))) {
+              if (Test-Path $root) {
+                $logs = Get-ChildItem -Path $root -Filter 'compile.log' -Recurse -ErrorAction SilentlyContinue
+                foreach ($log in $logs) { Write-Host "Compiler log: $($log.FullName)"; Get-Content $log.FullName }
+              }
+            }
+            throw 'Sanny Builder did not produce a valid SSSMenu.csa. See diagnostic output above.'
           }
           Get-Item $output | Format-List FullName,Length
       - uses: actions/upload-artifact@v4

@@ -7,6 +7,7 @@
 
 #include "SimpleGTA.h"
 #include "SSSMenu.h"
+#include "SSSRender.h"
 
 MYMODCFG(net.progressoladeji3.secretservicesystem, SSS, 0.1, ProgressOladeji)
 
@@ -38,7 +39,11 @@ static void SSS_SEND_TOUCH(void* script, uint32_t*, uint16_t, const char*)
 
 static void SSS_RENDER(void*)
 {
+    if (g_screenWidth && g_screenHeight)
+        SSS::GetMenu().SetScreen(static_cast<float>(g_screenWidth()) * 1030.0f / 1030.0f,
+                                 static_cast<float>(g_screenHeight()) * 448.0f / 448.0f);
     SSS::GetMenu().Update();
+    SSS::DrawMenu();
 }
 
 extern "C" void OnModPreLoad()
@@ -66,6 +71,7 @@ extern "C" void OnModLoad()
         return;
     }
 
+    SSS::InitializeRenderer(gta);
     g_touchPosition = static_cast<CVector2D*>(aml->GetSym(gta, "_ZN15CTouchInterface14m_vecCachedPosE"));
     g_screenWidth = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z17OS_ScreenGetWidthv"));
     g_screenHeight = reinterpret_cast<int (*)()>(aml->GetSym(gta, "_Z18OS_ScreenGetHeightv"));

@@ -13,7 +13,7 @@
 
 // ---------------------------------------
 
-MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 0.1.0, Zylverse)
+MYMODCFG(com.zylverse.secretservicesystem, SecretServiceSystem, 1.6.2, Zylverse)
 
 BEGIN_DEPLIST()
     ADD_DEPENDENCY(net.rusjj.aml)

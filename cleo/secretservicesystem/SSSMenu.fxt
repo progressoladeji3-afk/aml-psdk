@@ -107,3 +107,21 @@ SSFX1712 ACCEPT
 SSFX1713 DECLINE
 
 SSFX1702 TAP TO OPEN
+
+SSFX1217 Career Record
+SSFX1218 SAVE CAREER
+SSFX1220 CAREER RECORD
+SSFX1221 Career Rank: ~1~
+SSFX1222 Assignments completed: ~1~
+SSFX1223 Firearms qualification: ~1~
+SSFX1224 Driving qualification: ~1~
+SSFX1225 First aid qualification: ~1~
+SSFX1226 BACK
+SSFX1703 CLOSE
+SSFX1714 You will protect assigned persons and support
+SSFX1715 secure operations while building a career
+SSFX1716 in the Secret Service.
+SSFX1717 CONTINUE CAREER
+SSFX1962 Career saved successfully
+SSFX1963 Reset all career progress? This cannot be undone.
+SSFX1964 This department feature is locked. Earn qualifications to advance.
